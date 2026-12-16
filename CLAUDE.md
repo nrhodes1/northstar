@@ -22,6 +22,8 @@ design; Claude edits the spec, the builders, and the pipeline.
 pip install -r requirements.txt
 python -m northstar.build                       # building -> out/*.3dm, *.glb, build_report.md
 python -m northstar.site.build                  # terrain + context -> out/site.glb, out/site.3dm
+python -m northstar.drawings                    # annotated review plans -> out/drawings/
+python -m northstar.presentation L2             # presentation plans (style: spec/presentation.yaml)
 blender -b -P blender/build_scene.py -- --out out --view all --samples 128   # renders
 python -m pytest -q
 ```

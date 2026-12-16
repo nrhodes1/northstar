@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# PRESENTATION PLANS — graphic style for the clean plan set
+#   python -m northstar.presentation [L2 ...]  -> out/drawings/presentation/
+# The annotated review set (northstar.drawings) is separate and unchanged.
+# Lineweights are in points (pt); colours are greys. Change freely.
+# ---------------------------------------------------------------------------
+sheet:
+  size: [17, 11]                  # inches, landscape
+  scale: 96                       # 1/8" = 1'-0"
+  centre: [47.0, -24.0]           # ft, drawing frame (grid 1/A origin)
+  dpi: 220                        # PNG preview
+  storeys: [L1, L2, L3, L4]
+
+# Lineweight hierarchy, heaviest first
+weights:
+  cut_exterior: 1.15              # exterior wall cut line (both faces + jambs)
+  cut_interior: 0.6               # interior partitions / demising (one weight)
+  post: 0.0                       # posts drawn as solid black squares
+  straw: 0.22                     # straw-core boundary lines inside the wall
+  glazing: 0.3                    # glass lines, sills
+  door_leaf: 0.4
+  door_swing: 0.2                 # dashed
+  furniture: 0.3
+  furniture_fine: 0.18            # pillows, seat seams, sinks, burners
+  hairline: 0.12                  # closet hangers, paver joints, deck boards
+  site_edge: 0.3                  # curbs, paving edges, neighbour outlines
+  grid: 0.2
+
+colours:
+  cut: "#000000"
+  straw: "#8a8a8a"
+  straw_stipple: "#a0a0a0"
+  glazing: "#222222"
+  door: "#000000"
+  swing: "#6e6e6e"
+  furniture: "#4a4a4a"
+  furniture_fine: "#707070"
+  hairline: "#9a9a9a"
+  site_edge: "#8c8c8c"
+  paving: "#f1f1f1"
+  road: "#ffffff"
+  neighbours: "#e4e4e4"
+  ground_stipple: "#9c9c9c"
+  tree: "#8f8f8f"
+  grid: "#b4b4b4"
+  bubble: "#6a6a6a"
+
+stipple:                          # dots per square foot, dot size in pt
+  straw: {density: 2.2, size: 0.18}
+  planting: {density: 0.55, size: 0.22}
+  lawn: {density: 0.22, size: 0.2}
+
+trees:
+  canopy_alpha: 0.26              # soft multiply look; overlaps get darker
+  edge_alpha: 0.55
+  min_canopy_ft: 9                # small saplings are drawn at least this wide
+  shrubs: true
+  shrub_alpha: 0.10                # one flat mass, individual plants as faint outlines
+  shrub_edge_alpha: 0.35
+
+grid:
+  bubble_radius_ft: 0.9           # at 1/8" ~ 5.7 mm diameter
+  font_pt: 4.5
+  sides: [top, left]
+  overrun_ft: 6                   # how far grid lines extend past the building
+
+decks:
+  board_spacing: "6\""            # gallery / balcony decking lines
+  paver: "2'-0\""                 # terrace paver joints
+
+title:
+  text: "North Star House"
+  show_scale_bar: true
+  show_north: true
