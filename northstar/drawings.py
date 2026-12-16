@@ -57,6 +57,11 @@ def _line(ax, coords, **kw):
     ax.plot(c[:, 0], c[:, 1], **kw)
 
 
+def frame_depth(ctx, o):
+    from .builders.envelope import frame_depth as fd
+    return fd(ctx, o)
+
+
 def opening_rects(ctx, openings, st, z_cut):
     rects = []
     for o in openings:
@@ -94,23 +99,24 @@ def draw_plan(ax, model, ctx, openings, concerns, st):
             _line(ax, np.asarray(p.exterior.coords), color="#999", lw=0.6, ls="--")
 
     # walls: layered poche
-    colors = {"cladding": "#4a5560", "sheathing": "#8b6b4a", "straw": "#e8d28a", "plaster": "#d9d2c5"}
-    for name, d0, d1, mat, s in ctx.layers:
+    colors = {"cladding": "#4a5560", "sheathing": "#8b6b4a", "straw": "#e8d28a", "plaster": "#d9d2c5",
+              "stud": "#c9b48f"}
+    for name, mat, s, band in ctx.wall_bands(st):
         if mat is None:
             continue
-        band = G.ring(P_, d0, d1)
         if holes is not None:
             band = band.difference(holes)
         _fill(ax, band, fc=colors.get(name, "#999"), ec="none", lw=0,
               hatch="...." if name == "straw" else None)
     for p in G.as_polys(P_):
         _line(ax, np.asarray(p.exterior.coords), color="black", lw=1.2)
-        _line(ax, np.asarray(G.inset(p, ctx.wall_T).exterior.coords), color="black", lw=0.8)
+    for p in G.as_polys(ctx.interior(st)):
+        _line(ax, np.asarray(p.exterior.coords), color="black", lw=0.8)
 
     # openings
     for o, poly, a, d, n, u0, u1 in rects:
         kind = o["ty"].get("kind", "window")
-        f_in = ctx.wall_T - (ctx.wall_T - ctx.structure_inner)
+        f_in = frame_depth(ctx, o)
         if kind == "door":
             hinge = a + d * u0 - n * f_in
             r = o["w"]
@@ -133,7 +139,7 @@ def draw_plan(ax, model, ctx, openings, concerns, st):
         draw_rooms(ax, plan)
     g = partitions(ctx, st)
     if g is not None:
-        _fill(ax, g.intersection(G.inset(P_, ctx.wall_T)), fc="#bdbdbd", ec="#333", lw=0.3)
+        _fill(ax, g.intersection(ctx.interior(st)), fc="#bdbdbd", ec="#333", lw=0.3)
     if plan is not None:
         draw_room_details(ax, ctx, plan)
 
@@ -179,7 +185,7 @@ def draw_plan(ax, model, ctx, openings, concerns, st):
     # balconies on this level
     for b in sp["balconies"]["balconies"]:
         if b["level"] == st:
-            bp = G.polygon([P(p) for p in b["outline"]]).difference(G.inset(P_, ctx.wall_T))
+            bp = G.polygon([P(p) for p in b["outline"]]).difference(P_)
             _fill(ax, bp, fc="#efe6d8", ec="black", lw=0.5)
     # terraces (roof of the storey below) at this level
     if i > 0:

@@ -68,19 +68,28 @@ def test_all_openings_hosted(built):
     assert all(o["dist"] < 0.5 for o in opening_list(ctx))
 
 
-def test_windows_set_to_interior(built):
-    """Window frames must sit at the inner face of the straw panel."""
+def test_window_frame_position(built):
+    """Window frames sit where glazing.yaml placement.position says (D-036: exterior)."""
     model, ctx = built
-    plaster = ctx.wall_T - ctx.structure_inner
+    from northstar.builders.envelope import frame_depth
     frames = [e for e in model.elements if e.layer == "frames" and e.props.get("type") == "W1"]
     assert frames
-    # frame centroid distance from outline should be ~ wall_T - plaster - frame_depth/2
     e = frames[0]
     poly = ctx.outlines[e.level]
     from shapely.geometry import Point
     c = e.mesh.centroid
     d = poly.exterior.distance(Point(c[0], c[1]))
-    assert d == pytest.approx(ctx.wall_T - plaster - L("4 1/2\"") / 2, abs=0.03)
+    assert d == pytest.approx(frame_depth(ctx) - L("4 1/2\"") / 2, abs=0.03)
+
+
+def test_balcony_walls_thinner(built):
+    """Walls bounding a balcony deck use the thinner framed assembly (D-035)."""
+    model, ctx = built
+    from northstar import geom as G
+    if not ctx.alt_layers:
+        return
+    gained = ctx.interior("L2").area - G.inset(ctx.outlines["L2"], ctx.wall_T).area
+    assert ctx.alt_T < ctx.wall_T and gained > 1.0
 
 
 def test_checks_run(built):

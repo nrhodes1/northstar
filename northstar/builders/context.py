@@ -3,7 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import numpy as np
+from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
+
+from .. import geom as G
 
 from ..geom import polygon
 from ..spec import Spec
@@ -21,6 +25,9 @@ class Ctx:
     roof_T: float = 0.0                                # build-up above roof CLT
     roof_clt: float = 0.0
     cladding: str = ""
+    alt_layers: list = field(default_factory=list)    # balcony-wall assembly (same tuple form)
+    alt_T: float = 0.0
+    _cache: dict = field(default_factory=dict, repr=False)
 
     @classmethod
     def build(cls, spec: Spec) -> "Ctx":
@@ -45,6 +52,18 @@ class Ctx:
             c.layers.append((lay["name"], d, d + t, mat, bool(lay.get("structural"))))
             d += t
         c.wall_T = d
+        # walls that bound a balcony deck use a thinner framed assembly
+        alt = env.get("balcony_wall_assembly")
+        if alt:
+            d = 0.0
+            for lay in env["assemblies"][alt]["layers"]:
+                t = L(clad["thickness"]) if lay["thickness"] == "CLADDING" else L(lay["thickness"])
+                mat = lay.get("material")
+                if mat == "CLADDING":
+                    mat = clad["material"]
+                c.alt_layers.append((lay["name"], d, d + t, mat, bool(lay.get("structural"))))
+                d += t
+            c.alt_T = d
         st = spec["structure"]
         c.floor_T = sum(L(x["thickness"]) for x in st["floors"]["assembly"])
         ra = st["roof"]["assembly"]
@@ -88,3 +107,121 @@ class Ctx:
         names = list(self.outlines)
         i = names.index(st)
         return names[i - 1] if i > 0 else None
+
+
+    # ---- per-edge wall assemblies (balcony walls) ------------------------
+    def _pieces(self, st):
+        """Outline edges split into pieces: (a, b, n_in, kind, ext_a, ext_b).
+        kind 'alt' where the edge bounds a balcony deck on this storey."""
+        key = ("pieces", st)
+        if key in self._cache:
+            return self._cache[key]
+        P_ = self.outlines[st]
+        decks = []
+        if self.alt_layers:
+            for b in (self.spec.get("balconies") or {}).get("balconies", []):
+                if b["level"] == st:
+                    decks.append(polygon([P(p) for p in b["outline"]]))
+        dz = unary_union(decks).buffer(0.03) if decks else None
+        out = []
+        for poly in G.as_polys(P_):
+            for ring in [poly.exterior, *poly.interiors]:
+                c = np.asarray(ring.coords)
+                for i in range(len(c) - 1):
+                    a, b = c[i], c[i + 1]
+                    ln = np.linalg.norm(b - a)
+                    if ln < 1e-6:
+                        continue
+                    u = (b - a) / ln
+                    n = np.array([-u[1], u[0]])
+                    m = (a + b) / 2
+                    if not P_.contains(Point(*(m + n * 0.01))):
+                        n = -n
+                    cuts = []
+                    if dz is not None:
+                        ov = LineString([a, b]).intersection(dz)
+                        for g in getattr(ov, "geoms", [ov]):
+                            if g.geom_type == "LineString" and g.length > 0.15:
+                                t = sorted(float(np.dot(np.asarray(q) - a, u)) for q in g.coords)
+                                cuts.append((max(0.0, t[0]), min(ln, t[-1])))
+                    cuts.sort()
+                    pos = 0.0
+                    for t0, t1 in cuts:
+                        if t0 - pos > 1e-3:
+                            out.append((a + u * pos, a + u * t0, n, "main", pos < 1e-3, False))
+                        out.append((a + u * t0, a + u * t1, n, "alt", t0 < 1e-3, ln - t1 < 1e-3))
+                        pos = t1
+                    if ln - pos > 1e-3:
+                        out.append((a + u * pos, b, n, "main", pos < 1e-3, True))
+        self._cache[key] = out
+        return out
+
+    def _strips(self, st, kind, depth):
+        if depth <= 0:
+            return Polygon()
+        ps = []
+        for a, b, n, k, ea, eb in self._pieces(st):
+            if k != kind:
+                continue
+            u = G.unit(b - a)
+            a2 = a - u * (depth if ea else 0.0)
+            b2 = b + u * (depth if eb else 0.0)
+            ps.append(Polygon([a2, b2, b2 + n * depth, a2 + n * depth]))
+        return unary_union(ps).intersection(self.outlines[st]) if ps else Polygon()
+
+    def alt_territory(self, st):
+        """Part of the wall zone that belongs to balcony walls (empty if none)."""
+        key = ("terr", st)
+        if key not in self._cache:
+            alt = self._strips(st, "alt", self.wall_T)
+            self._cache[key] = alt.difference(self._strips(st, "main", self.wall_T)) if not alt.is_empty else alt
+        return self._cache[key]
+
+    def interior(self, st):
+        """Inside face of the exterior walls (m), honouring thinner balcony walls."""
+        key = ("int", st)
+        if key not in self._cache:
+            P_ = self.outlines[st]
+            base = G.inset(P_, self.wall_T)
+            T = self.alt_territory(st)
+            if not T.is_empty:
+                gain = T.difference(self._strips(st, "alt", self.alt_T))
+                base = base.difference(T).union(gain)
+                base = base.buffer(0.002, join_style=2).buffer(-0.002, join_style=2)
+                base = unary_union([q for q in G.as_polys(base) if q.area > 0.05])
+            self._cache[key] = base
+        return self._cache[key]
+
+    def wall_bands(self, st):
+        """[(name, material, structural, band)] for every assembly layer on a storey."""
+        key = ("bands", st)
+        if key in self._cache:
+            return self._cache[key]
+        P_ = self.outlines[st]
+        T = self.alt_territory(st)
+        out = {}
+        for name, d0, d1, mat, s in self.layers:
+            band = G.ring(P_, d0, d1)
+            if not T.is_empty:
+                band = band.difference(T)
+            out[name] = [mat, s, band]
+        if not T.is_empty:
+            for name, d0, d1, mat, s in self.alt_layers:
+                band = self._strips(st, "alt", d1).difference(self._strips(st, "alt", d0)).intersection(T)
+                if name in out and out[name][0] == mat:
+                    out[name][2] = out[name][2].union(band)
+                else:
+                    out[name + ("" if name not in out else "_balcony")] = [mat, s, band]
+        res = [(k, v[0], v[1], v[2]) for k, v in out.items()]
+        self._cache[key] = res
+        return res
+
+    def depth_at(self, st, xy):
+        """Wall depth (m) of the exterior wall at plan point xy on the outline."""
+        q = np.asarray(xy, float)
+        for a, b, n, k, ea, eb in self._pieces(st):
+            if k != "alt":
+                continue
+            if LineString([a, b]).distance(Point(*q)) < 0.08:
+                return self.alt_T
+        return self.wall_T

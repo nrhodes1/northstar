@@ -28,7 +28,7 @@ def build_floors(ctx: Ctx, model: Model):
     model.add("structure", "slabs/ground", "IfcSlab", gs["material"],
               G.extrude(region, z - fin - L(gs["thickness"]), z - fin), level=first)
     model.add("structure", "floor_finish", "IfcCovering", "wood_floor",
-              G.extrude(G.inset(ctx.outlines[first], ctx.wall_T), z - fin, z), level=first)
+              G.extrude(ctx.interior(first), z - fin, z), level=first)
 
     # suspended floors
     for st in storeys[1:]:
@@ -48,7 +48,7 @@ def build_floors(ctx: Ctx, model: Model):
             if lay.get("structural"):
                 reg = region
             else:  # finishes only inside the storey's own walls
-                reg = G.inset(ctx.outlines[st], ctx.wall_T)
+                reg = ctx.interior(st)
                 if hole is not None and not hole.is_empty:
                     reg = reg.difference(hole)
             if lay.get("material"):

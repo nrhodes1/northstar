@@ -12,13 +12,14 @@ units:
     bedrooms: 2
     rooms:
       - {id: BR2, type: bedroom, rect: [-4, 11.5, 2, -15], door: {to: H1, at: 0.85}, bed: N}
-      - {id: CL2, type: closet, rect: [2.87, 8.4, -12.6, -15], door: {to: BR2}}
+      - {id: CL2, type: closet, rect: [1.25, 8.4, -12.6, -15], door: {to: BR2}}
       - {id: BR1, type: bedroom_primary, rect: [11.5, 23, 2, -15], door: {to: H1, at: 0.2}, bed: N}
       - {id: CL1, type: closet, rect: [17.2, 23, -12.6, -15], door: {to: BR1}}
-      - {id: H1, type: hall, rect: [2.87, 23, -15, -18.75]}
-      - {id: BA, type: bath, rect: [2.87, 11.5, -18.75, -24.8], door: {to: H1, at: 0.8}, tub: W}
-      - {id: WD, type: laundry, rect: [11.5, 15, -18.75, -24.8], door: {to: H1}}
-      - {id: LIN, type: linen, rect: [15, 18.5, -18.75, -24.8], door: {to: H1}}
+      - {id: H1, type: hall, rect: [1.25, 23, -15, -18.75]}
+      # D-035: hall opens out at the balcony slider; bath shifts east (stacks with 203A below)
+      - {id: H3, type: hall, rect: [-5, 7.5, -18.75, -24.8]}
+      - {id: BA, type: bath, rect: [7.5, 15, -18.75, -24.8], door: {to: H1, at: 0.22}, tub: S}
+      - {id: WD, type: laundry, rect: [15, 18.5, -18.75, -24.8], door: {to: H1}}
       - {id: CO, type: coat, rect: [18.5, 23, -18.75, -24.8], door: {to: EN}}
       - {id: EN, type: entry, rect: [23, 27, -18.75, -24.8]}
       - {id: K, type: kitchen, rect: [27, 34.5, -18.75, -24.8], counter: [S, E], fridge: [W, start]}

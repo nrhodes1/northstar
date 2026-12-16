@@ -10,11 +10,12 @@ placement:
   #   interior  -> inner face of frame flush with inner face of straw panel
   #   center    -> centered on the straw panel
   #   exterior  -> outer face of frame flush with sheathing
-  position: interior
+  position: exterior   # D-036: frames to the outside so the ~12" inside reveal is a usable sill (supersedes D-008)
   offset: 0            # extra push toward interior(+) / exterior(-)
   reveal_lining: {material: wood_reveal, thickness: "3/4\""}   # exterior reveal liner
   sill_flashing: {material: coping_metal, slope_deg: 8, projection: "1\""}
   interior_return: clay_plaster
+  interior_sill: {material: wood_reveal, thickness: "1 1/4\"", projection: "3/4\""}   # deep sill board inside
 
 frame_defaults:
   frame_width: "2 1/2\""     # face width of frame
@@ -50,6 +51,13 @@ types:
     kind: door
     leaf_material: door_wood
     vision_lite: {width: "10\"", height: "5'-0\""}
+  SL:
+    description: Balcony slider, near full width of the loggia back wall (width set per opening)
+    width: "8'-0\""
+    sill: 0
+    head: "7'-10\""
+    panes: 2
+    kind: slider
   D2:
     description: Double sliding door to balcony (72x84)
     width: "6'-0\""

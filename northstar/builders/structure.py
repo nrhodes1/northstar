@@ -47,7 +47,7 @@ def build_interiors(ctx: Ctx, model: Model):
             continue
         z0, z1, above = ctx.storey_span(st)
         top = z1 - (ctx.roof_clt if ctx.storey_above(st) is None else ctx.floor_T)
-        g = g.intersection(G.inset(ctx.outlines[st], ctx.wall_T))
+        g = g.intersection(ctx.interior(st))
         mat = ((ctx.spec.get("interiors") or {}).get(st) or {}).get("material", "interior_partition")
         model.add("interiors", "partitions", "IfcWall", mat, G.extrude(g, z0, top), level=st)
         plan = units_plan_cached(ctx, st)

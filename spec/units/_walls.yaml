@@ -1,0 +1,6 @@
+# Interior wall thicknesses (stud + finishes), used by northstar.units_plan.
+# D-034: demising walls between units are double-stud for acoustic
+# separation; walls inside a unit are single stud.
+partition: "4 1/2\""   # single 2x4 stud + 1/2" gypsum each side
+wet: "6 1/2\""         # single 2x6 stud (plumbing / vent stacks) + 1/2" gypsum each side
+demising: "10 1/2\""   # double 2x4 stud on separate plates, 1" gap + 2 layers 5/8" type X each side

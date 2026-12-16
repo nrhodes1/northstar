@@ -51,6 +51,25 @@ def opening_list(ctx: Ctx):
     return out
 
 
+def frame_depth(ctx: Ctx, o=None):
+    """Depth (m, from the exterior face, inward) of the inner face of a window frame.
+    glazing.yaml placement.position: exterior | center | interior. `o` (an
+    opening) picks the host wall's assembly (straw or the thinner balcony wall)."""
+    pl = ctx.spec["glazing"]["placement"]
+    fdep = L(ctx.spec["glazing"]["frame_defaults"]["frame_depth"])
+    depth = ctx.depth_at(o["storey"], o["a"] + G.unit(o["b"] - o["a"]) * o["u"]) if o is not None else ctx.wall_T
+    lay = ctx.alt_layers if (o is not None and depth != ctx.wall_T) else ctx.layers
+    s_face = next((d0 for n, d0, d1, m, s in lay if s), 0.0)
+    s_in = next((d1 for n, d0, d1, m, s in lay if s), depth)
+    if pl["position"] == "interior":
+        f = s_in
+    elif pl["position"] == "exterior":
+        f = s_face + fdep
+    else:
+        f = (s_face + s_in + fdep) / 2
+    return f + L(pl.get("offset", 0))
+
+
 def _cutter(ctx, o, z0, extra=0.0):
     d = G.unit(o["b"] - o["a"])
     return G.oriented_box(o["a"], d, o["u"] - o["w"] / 2 - extra, o["u"] + o["w"] / 2 + extra,
@@ -74,11 +93,10 @@ def build_walls(ctx: Ctx, model: Model, openings):
         tf_here = 0.0 if st == storeys[0] else ctx.floor_T
         cutters = [_cutter(ctx, o, z0) for o in by_storey.get(st, [])]
         top_is_roof = st_above is None
-        for name, d0, d1, mat, structural in ctx.layers:
-            if mat is None:
+        for name, mat, structural, band in ctx.wall_bands(st):
+            if mat is None or band.is_empty:
                 continue
-            band = G.ring(P_, d0, d1)
-            if name == "straw" or name == "plaster":
+            if name in ("straw", "stud", "plaster"):
                 zb, zt = z0, z1 - (ctx.roof_clt if top_is_roof else ctx.floor_T)
             else:   # cladding & sheathing wrap slab edge
                 zb = z0 - (tf_here if st != storeys[0] else L("6\""))
@@ -100,12 +118,14 @@ def build_walls(ctx: Ctx, model: Model, openings):
         else:
             ptop = z1 + L(sp["roofs"]["terrace"]["curb_height"])
         clip = exposed.buffer(0.01, join_style=2)
-        for name, d0, d1, mat, structural in ctx.layers:
+        for name, mat, structural, band in ctx.wall_bands(st):
             if mat is None:
                 continue
-            band = G.ring(P_, d0, d1).intersection(clip)
+            band = band.intersection(clip)
+            if band.is_empty:
+                continue
             # parapet core: straw doesn't continue; use framed parapet in its place
-            m = mat if name not in ("straw",) else "wood_fibre_board"
+            m = mat if name not in ("straw", "stud") else "wood_fibre_board"
             model.add("envelope", f"parapet/{name}", "IfcWall", m,
                       G.extrude(band, top, ptop), level=st)
         cov = env["parapet"]["coping_overhang"]
@@ -168,21 +188,14 @@ def build_openings(ctx: Ctx, model: Model, openings):
     fd = gz["frame_defaults"]
     pl = gz["placement"]
     fw, fdep, sw = L(fd["frame_width"]), L(fd["frame_depth"]), L(fd["sash_width"])
-    plaster = ctx.wall_T - ctx.structure_inner
-    # frame position (depth from exterior face, positive inward)
-    if pl["position"] == "interior":
-        f_in = ctx.wall_T - plaster
-    elif pl["position"] == "exterior":
-        f_in = ctx.structure_face + fdep
-    else:
-        f_in = (ctx.structure_face + ctx.structure_inner + fdep) / 2
-    f_in += L(pl.get("offset", 0))
-    f_out = f_in - fdep
+    stool = pl.get("interior_sill")
     lin = L(pl["reveal_lining"]["thickness"])
     lin_mat = pl["reveal_lining"]["material"]
     sf = pl["sill_flashing"]
 
     for o in openings:
+        f_in = frame_depth(ctx, o)
+        f_out = f_in - fdep
         z0 = sp.level_z(o["storey"])
         ty = o["ty"]
         kind = ty.get("kind", "window")
@@ -205,7 +218,15 @@ def build_openings(ctx: Ctx, model: Model, openings):
             # sloped metal sill: thin wedge approximated by tilted slab
             sill = box(u0 + lin, u1 - lin, -L(sf["projection"]), f_out, zs, zs + L("1/2\""))
             model.add("glazing", "sills", "IfcCovering", sf["material"], sill, level=o["storey"], **tag)
-        # interior return (plaster) is already part of the cut wall.
+        # interior return (plaster) is already part of the cut wall; with the frame
+        # set toward the exterior the deep inside reveal gets a usable sill board
+        if stool and kind in ("window",) and o["sill"] > 0.05:
+            depth = ctx.depth_at(o["storey"], a + d * o["u"])
+            if depth - f_in > L("4\""):
+                t = L(stool["thickness"])
+                board = box(u0, u1, f_in, depth + L(stool.get("projection", 0)), zs - t, zs)
+                model.add("glazing", "interior_sills", "IfcCovering", stool["material"], board,
+                          level=o["storey"], **tag)
 
         # --- frame
         ui0, ui1 = u0 + lin, u1 - lin
@@ -276,13 +297,13 @@ def build_dressing(ctx: Ctx, model: Model, openings):
         return
     rnd = random.Random(dr.get("seed", 1))
     gap = L(dr.get("gap", "3\""))
-    inner = ctx.wall_T + gap
     parts = []
     for o in openings:
         if o["ty"].get("kind", "window") not in ("window", "slider") or rnd.random() > dr["fraction"]:
             continue
         z0 = ctx.spec.level_z(o["storey"])
         d = G.unit(o["b"] - o["a"])
+        inner = ctx.depth_at(o["storey"], o["a"] + d * o["u"]) + gap
         cover = rnd.uniform(dr.get("min_cover", 0.3), 1.0)
         zt = z0 + o["head"] + 0.05
         zb = zt - (o["head"] - o["sill"] + 0.1) * cover

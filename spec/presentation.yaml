@@ -14,7 +14,7 @@ sheet:
 # Lineweight hierarchy, heaviest first
 weights:
   cut_exterior: 1.15              # exterior wall cut line (both faces + jambs)
-  cut_interior: 0.6               # interior partitions / demising (one weight)
+  cut_interior: 1.15              # interior walls: same cut weight as exterior
   post: 0.0                       # posts drawn as solid black squares
   straw: 0.22                     # straw-core boundary lines inside the wall
   glazing: 0.3                    # glass lines, sills
@@ -72,3 +72,41 @@ title:
   text: "North Star House"
   show_scale_bar: true
   show_north: true
+
+# Site context on the plans (ground, planting, trees). Off = building only.
+site:
+  show: false
+
+# ---------------------------------------------------------------------------
+# ANALYSIS PLANS — same drawing + light room overlays, labels and MOH checks
+#   python -m northstar.presentation L2 --analysis   (or --both)
+# ---------------------------------------------------------------------------
+analysis:
+  centre: [58.0, -24.0]          # plan shifted left; panel on the right
+  panel_x_in: 13.95
+  grid_overrun_ft: 3
+  furniture: false               # fixtures only, keeps labels clear
+  overlay_alpha: 0.7
+  ink: "#222222"
+  grey: "#7a7a7a"
+  accent: "#c4512f"              # the only colour: MOH deviations
+  unit_pt: 5.4
+  label_pt: 4.6
+  sub_pt: 3.7
+  small_pt: 3.3
+  small_types: [closet, coat, linen, laundry, storage, boh, trash, fire_water, mech]
+  short: {closet: CL, coat: COAT, linen: LIN, laundry: W/D, storage: STOR, boh: BOH, trash: TRASH,
+          fire_water: F/W, mech: MECH}
+  categories:
+    living:      {label: "Living / dining / kitchen", colour: "#f3e6cc",
+                  types: [living, dining, living_dining, kitchen, flex]}
+    sleeping:    {label: Bedrooms, colour: "#dfe8f1", types: [bedroom, bedroom_primary]}
+    wet:         {label: "Baths / laundry", colour: "#dcece1", types: [bath, half_bath, laundry, restroom]}
+    circulation: {label: "Halls / entry / stair", colour: "#efefef", types: [hall, entry, stair, lobby]}
+    storage:     {label: "Closets / storage", colour: "#e4e4e4",
+                  types: [closet, coat, linen, storage, boh, trash, fire_water, mech]}
+    commercial:  {label: Commercial, colour: "#eee0e8", types: [commercial]}
+  basis: "Boston MOH Design Standards (Aug 2025). Areas to inside face of walls; sizes are clear rectangles."
+  notes:
+    - "Unit size bands: 1BR 600, 2BR 750, 3BR 1,000, 4BR 1,100 SF (+/-100). Bedrooms 10'x10' (primary 12'x10'); combined living/dining only in 0-2BR, >200 SF with 12' clear."
+    - "Walls: demising double stud 10 1/2\", partitions single stud 4 1/2\" (plumbing 6 1/2\"), balcony walls framed 9 1/4\"."

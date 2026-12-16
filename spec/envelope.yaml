@@ -9,6 +9,9 @@
 # ---------------------------------------------------------------------------
 
 default_assembly: straw_panel_rainscreen
+# Walls that bound a balcony deck (the recess walls around each loggia) use a
+# thinner framed wall so the slider in the back wall can be as wide as the bay.
+balcony_wall_assembly: framed_balcony_wall      # D-035; set to null for all-straw walls
 
 assemblies:
   straw_panel_rainscreen:
@@ -21,6 +24,17 @@ assemblies:
       - {name: cavity,    thickness: "1 1/2\"", material: null}     # battens / ventilated gap (no solid)
       - {name: sheathing, thickness: "5/8\"",  material: wood_fibre_board}
       - {name: straw,     thickness: "400mm",  material: straw_panel, structural: true}
+      - {name: plaster,   thickness: "3/4\"",  material: clay_plaster}
+
+  framed_balcony_wall:
+    description: >
+      2x6 framed wall with mineral-wool batts, same rainscreen and cladding
+      as the straw walls (cladding/cavity/sheathing line up at the corners).
+    layers:
+      - {name: cladding,  thickness: CLADDING, material: CLADDING}
+      - {name: cavity,    thickness: "1 1/2\"", material: null}
+      - {name: sheathing, thickness: "5/8\"",  material: wood_fibre_board}
+      - {name: stud,      thickness: "5 1/2\"", material: wood_fibre_insulation, structural: true}
       - {name: plaster,   thickness: "3/4\"",  material: clay_plaster}
 
 cladding_types:

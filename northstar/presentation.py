@@ -33,7 +33,7 @@ from .units import FT, L, P  # noqa: E402
 OUT = Path(__file__).resolve().parents[1] / "out" / "drawings" / "presentation"
 CUT = L("4'-0\"")
 
-Z = dict(ground=0, site=1, site_edge=1.5, trees=2, floor=3, below=3.5, grid=4, rug=4.5, furn=5,
+Z = dict(ground=0, site=1, site_edge=1.5, trees=2, floor=3, below=3.5, overlay=3.7, grid=4, rug=4.5, furn=5,
          wall_in=7, wall_ext=8, straw=8.5, cutline=9, opening=9.5, post=10, title=20)
 
 
@@ -145,14 +145,14 @@ def load_site(ctx):
 
 # ------------------------------------------------------------------ layers
 class Sheet:
-    def __init__(self, ctx, st, style):
+    def __init__(self, ctx, st, style, centre=None):
         self.ctx, self.st, self.S = ctx, st, style
         self.W, self.C = style["weights"], style["colours"]
         sh = style["sheet"]
         self.size = sh["size"]
         span_x = self.size[0] * sh["scale"] / 12
         span_y = self.size[1] * sh["scale"] / 12
-        cx, cy = sh["centre"]
+        cx, cy = centre or sh["centre"]
         self.view = box(cx - span_x / 2, cy - span_y / 2, cx + span_x / 2, cy + span_y / 2)
         self.fig = plt.figure(figsize=self.size)
         ax = self.fig.add_axes([0, 0, 1, 1])
@@ -306,13 +306,13 @@ class Sheet:
             lines(ax, bp, Z["below"] + 0.1, W["furniture"], C["furniture"])
 
     # ---- the cut ---------------------------------------------------------
-    def building(self, posts):
-        from .builders.envelope import opening_list
+    def building(self, posts, furnish=True):
+        from .builders.envelope import frame_depth, opening_list
         from .builders.structure import partitions, units_plan_cached
         from .drawings import opening_rects
         ctx, st, ax, W, C, S = self.ctx, self.st, self.ax, self.W, self.C, self.S
         P_ = ctx.outlines[st]
-        interior = G.inset(P_, ctx.wall_T)
+        interior = ctx.interior(st)
         fill(ax, _ft(P_), Z["floor"], fc="white")
         rects = opening_rects(ctx, opening_list(ctx), st, CUT)
         holes = unary_union([r[1] for r in rects]) if rects else Polygon()
@@ -320,17 +320,15 @@ class Sheet:
         part = partitions(ctx, st)
         part = part.intersection(interior) if part is not None else Polygon()
 
-        # exterior wall: white, straw core with stipple, heavy cut lines
+        # exterior wall: white, straw core with stipple; one cut line weight for all walls
         fill(ax, _ft(ext), Z["wall_ext"], fc="white")
-        try:
-            _, d0, d1, _, _ = ctx.layer("straw")
-            straw = G.ring(P_, d0, d1).difference(holes)
-            sf = _ft(straw)
+        for name, mat, structural, band in ctx.wall_bands(st):
+            if name != "straw":
+                continue
+            sf = _ft(band.difference(holes))
             sti = S["stipple"]["straw"]
             stipple(ax, sf, sti["density"], sti["size"], C["straw_stipple"], Z["straw"], seed=7)
             lines(ax, sf, Z["straw"], W["straw"], C["straw"], cap="butt")
-        except KeyError:
-            pass
         cut_ext = ext.boundary.difference(part.buffer(0.004, join_style=2))
         lines(ax, _ft(cut_ext), Z["cutline"], W["cut_exterior"], C["cut"])
 
@@ -340,10 +338,14 @@ class Sheet:
         lines(ax, _ft(cut_in), Z["cutline"] - 0.1, W["cut_interior"], C["cut"])
 
         # openings in the exterior wall
-        f_in = ctx.structure_inner
+        fdep = L(ctx.spec["glazing"]["frame_defaults"]["frame_depth"])
         for o, poly, a, d, n, u0, u1 in rects:
             kind = o["ty"].get("kind", "window")
+            f_in = frame_depth(ctx, o)
+            f_out = f_in - fdep
+            depth = ctx.depth_at(st, a + d * o["u"])
             pa, pb = a + d * u0, a + d * u1
+            seg = lambda off, s0=u0, s1=u1: [(a + d * s0 - n * off) / FT, (a + d * s1 - n * off) / FT]
             if kind == "door":
                 hinge = pa - n * f_in
                 r = o["w"]
@@ -354,27 +356,34 @@ class Sheet:
                 lf = np.array([hinge, hinge - n * r]) / FT
                 ax.plot(lf[:, 0], lf[:, 1], color=C["door"], lw=W["door_leaf"], zorder=Z["opening"],
                         solid_capstyle="butt")
-                lines(ax, LineString([pa / FT, pb / FT]), Z["opening"], W["hairline"], C["hairline"], cap="butt")
+                lines(ax, LineString(seg(0.0)), Z["opening"], W["hairline"], C["hairline"], cap="butt")
                 continue
-            segs = []
-            for off in (f_in - L("1 1/2\""), f_in - L("3 1/2\"")):
-                segs.append([(pa - n * off) / FT, (pb - n * off) / FT])
             if kind == "slider":
-                m = (u0 + u1) / 2
-                segs = [[(pa - n * (f_in - L("1 1/2\""))) / FT, (a + d * (m + 0.1) - n * (f_in - L("1 1/2\""))) / FT],
-                        [(a + d * (m - 0.1) - n * (f_in - L("3 1/2\""))) / FT, (pb - n * (f_in - L("3 1/2\""))) / FT]]
+                # two panels passing at the frame, one fixed, one sliding
+                m, lap = (u0 + u1) / 2, L("2\"")
+                t = L("1 3/4\"")
+                p1 = Polygon([*seg(f_out + L("1/2\""), u0, m + lap), *seg(f_out + L("1/2\"") + t, u0, m + lap)[::-1]])
+                p2 = Polygon([*seg(f_in - L("1/2\"") - t, m - lap, u1), *seg(f_in - L("1/2\""), m - lap, u1)[::-1]])
+                for pp in (p1, p2):
+                    fill(ax, pp, Z["opening"], fc="white", ec=C["glazing"], lw=W["glazing"])
+                segs = [seg(f_out), seg(f_in)]
+            else:
+                segs = [seg(f_out), seg(f_in)]
+                ax.add_collection(LineCollection([seg((f_out + f_in) / 2)], lw=W["hairline"], colors=C["glazing"],
+                                                 zorder=Z["opening"], capstyle="butt"))
             ax.add_collection(LineCollection(segs, lw=W["glazing"], colors=C["glazing"], zorder=Z["opening"],
                                              capstyle="butt"))
-            # sill (exterior face) and stool (interior face)
-            ax.add_collection(LineCollection([[pa / FT, pb / FT],
-                                              [(pa - n * ctx.wall_T) / FT, (pb - n * ctx.wall_T) / FT]],
-                                             lw=W["hairline"], colors=C["hairline"], zorder=Z["opening"],
-                                             capstyle="butt"))
+            # exterior face (sill flashing) and the inside edge of the deep sill
+            ax.add_collection(LineCollection([seg(0.0), seg(depth)], lw=W["hairline"], colors=C["hairline"],
+                                             zorder=Z["opening"], capstyle="butt"))
 
         plan = units_plan_cached(ctx, st)
         if plan is not None:
             self.interior_doors(plan)
-            self.furnish(plan, interior)
+            if furnish:
+                self.furnish(plan, interior)
+            else:
+                self.fixtures(plan)
         for p in posts.get(st, []):
             fill(ax, _ft(p), Z["post"], fc="black")
 
@@ -409,7 +418,13 @@ class Sheet:
             for r in (d["r"], d["o"]):
                 keep[id(r)] = disc if id(r) not in keep else keep[id(r)].union(disc)
         nbr = {uid: u.get("bedrooms", 2) for uid, u in plan.units.items()}
-        items = F.layout(plan, interior, keep, nbr)
+        self._draw_items(F.layout(plan, interior, keep, nbr), plan)
+
+    def fixtures(self, plan):
+        self._draw_items(F.fixture_symbols(plan), plan)
+
+    def _draw_items(self, items, plan):
+        ax, W, C = self.ax, self.W, self.C
         sty = {"furn": (W["furniture"], C["furniture"]), "fix": (W["furniture"], C["furniture"]),
                "fine": (W["furniture_fine"], C["furniture_fine"]), "hair": (W["hairline"], C["hairline"]),
                "rug": (W["furniture_fine"], C["hairline"])}
@@ -430,13 +445,180 @@ class Sheet:
             if kind == "tread" and not p.is_empty:
                 lines(ax, _ft(p).boundary, Z["furn"], W["furniture_fine"], C["furniture_fine"])
 
+
+    # ---- analysis overlay ------------------------------------------------
+    def analysis(self, plans, rows):
+        from shapely.ops import polylabel
+        from . import units_plan as U
+        A, ax, st = self.S["analysis"], self.ax, self.st
+        plan = plans.get(st)
+        if plan is None:
+            return []
+        acc, ink, grey = A["accent"], A["ink"], A["grey"]
+        cat = {t: (k, v["colour"]) for k, v in A["categories"].items() for t in v["types"]}
+        base = {uid: (u.get("duplex") or uid) for uid, u in plan.units.items()}
+        fails_room = {(r_["unit"], r_["room"]): r_ for r_ in rows if not r_["ok"] and r_["room"]}
+        notes = []                                    # (n, unit, text)
+
+        def note(unit, text):
+            notes.append((len(notes) + 1, unit, text))
+            return len(notes)
+
+        def net_of(r):
+            g = r.net if r.net is not None and not r.net.is_empty else r.poly
+            return max(G.as_polys(g), key=lambda q: q.area)
+
+        for r in plan.rooms:
+            k, col = cat.get(r.type, (None, None))
+            if col:
+                fill(ax, _ft(net_of(r)), Z["overlay"], fc=col, ec="none", alpha=A["overlay_alpha"])
+
+        # unit tags in each unit's main room
+        pri = ["living_dining", "living", "commercial", "dining", "kitchen", "entry", "hall", "bedroom_primary"]
+        tag_rooms = set()
+        for uid, u in plan.units.items():
+            rs = sorted(u["rooms"], key=lambda r: (pri.index(r.type) if r.type in pri else 99, -r.poly.area))
+            if not rs:
+                continue
+            r = rs[0]
+            tag_rooms.add(id(r))
+            try:
+                tp = polylabel(net_of(r), tolerance=0.05)
+            except Exception:
+                tp = net_of(r).representative_point()
+            x, y = tp.x / FT, tp.y / FT + 2.4
+            urows = [q for q in rows if q["unit"] == base[uid] and not q["room"]]
+            size = next((q for q in urows if q["item"].startswith("Unit size")), None)
+            sf = size["detail"].split(" SF")[0] if size else ""
+            name = base[uid] + (f"  duplex" if u.get("duplex") else "")
+            tag = f"{name}   {u['type']}   {sf} SF"
+            ax.text(x, y, tag, fontsize=A["unit_pt"], weight="bold", ha="center",
+                    va="center", color=ink, zorder=Z["title"], family="DejaVu Sans")
+            bad = [q for q in urows if not q["ok"]]
+            if size:
+                tgt = size["item"].split("target ")[1]
+                ok_txt = f"MOH {tgt}" + ("" if size["ok"] else f"  {size['detail'].split(' SF ')[1]}")
+                ax.text(x, y - 1.5, ok_txt, fontsize=A["sub_pt"], ha="center", va="center",
+                        color=grey if size["ok"] else acc, zorder=Z["title"], family="DejaVu Sans")
+            nums = [note(base[uid], f"{q['item'].split(' target')[0]}: {q['detail']}") for q in bad]
+            if nums:
+                self._marker(x + len(tag) * A["unit_pt"] * 0.034 + 1.2, y, ",".join(map(str, nums)), acc)
+
+        # room labels
+        for r in plan.rooms:
+            if r.type == "stair" and r.spec.get("opening"):
+                continue
+            net = net_of(r)
+            try:
+                pt = polylabel(net, tolerance=0.05)
+            except Exception:
+                pt = net.representative_point()
+            x, y = pt.x / FT, pt.y / FT
+            if id(r) in tag_rooms:
+                y -= 1.4
+            sf = U.room_sf(r)
+            name = U.LABEL.get(r.type, r.type.upper())
+            f = fails_room.get((base.get(r.unit, r.unit), f"{st} {r.id}"))
+            col = acc if f else ink
+            small = r.type in A["small_types"] or sf < 30
+            if small:
+                ax.text(x, y, A["short"].get(r.type, name), fontsize=A["small_pt"], ha="center", va="center",
+                        color=col if f else grey, zorder=Z["title"], family="DejaVu Sans")
+            else:
+                ax.text(x, y + 0.75, name, fontsize=A["label_pt"], ha="center", va="center", color=col,
+                        zorder=Z["title"], family="DejaVu Sans")
+                W_, H_ = U.max_rect(net)
+                sub = f"{sf:,.0f} SF" if r.type in ("hall", "entry", "stair") else \
+                    f"{sf:,.0f} SF  \u00b7  {U.ftin(min(W_, H_))} x {U.ftin(max(W_, H_))}"
+                ax.text(x, y - 0.75, sub, fontsize=A["sub_pt"], ha="center", va="center",
+                        color=acc if f else grey, zorder=Z["title"], family="DejaVu Sans")
+            if f:
+                n = note(f["unit"], f"{r.id} {f['item']}: {f['detail']}")
+                self._marker(x + (3.2 if small else 6.8), y + (0 if small else 0.75), str(n), acc)
+        return notes
+
+    def _marker(self, x, y, txt, col):
+        self.ax.text(x, y, txt, fontsize=3.8, color="white", ha="center", va="center", weight="bold",
+                     zorder=Z["title"] + 1, family="DejaVu Sans",
+                     bbox=dict(boxstyle="circle,pad=0.22" if len(txt) < 3 else "round,pad=0.22", fc=col, ec="none"))
+
+    def panel(self, plans, rows, notes):
+        import textwrap
+        A, fig = self.S["analysis"], self.fig
+        x0 = A["panel_x_in"]
+        w = self.size[0] - x0 - 0.35
+        pax = fig.add_axes([x0 / self.size[0], 0.07, w / self.size[0], 0.88])
+        pax.axis("off")
+        H = 0.88 * self.size[1]
+        pax.set_xlim(0, w)
+        pax.set_ylim(0, H)
+        ink, grey, acc = A["ink"], A["grey"], A["accent"]
+        y = H - 0.1
+        kw = dict(family="DejaVu Sans", va="top")
+        names = {"L1": "Level 1", "L2": "Level 2", "L3": "Level 3", "L4": "Level 4"}
+        pax.text(0, y, f"{names.get(self.st, self.st).upper()}  \u2014  UNITS & MOH CHECK", fontsize=7, weight="bold",
+                 color=ink, **kw)
+        y -= 0.22
+        pax.text(0, y, "\n".join(textwrap.wrap(A["basis"], 62)), fontsize=4.6, color=grey, linespacing=1.3, **kw)
+        y -= 0.45
+        # legend
+        for k, v in A["categories"].items():
+            pax.add_patch(plt.Rectangle((0, y - 0.1), 0.16, 0.1, fc=v["colour"], ec="#b0b0b0", lw=0.3,
+                                        alpha=min(1, A["overlay_alpha"] + 0.3)))
+            pax.text(0.24, y - 0.05, v.get("label", k.title()), fontsize=5, color=ink, family="DejaVu Sans",
+                     va="center")
+            y -= 0.17
+        y -= 0.15
+        # unit table
+        plan = plans[self.st]
+        cols = [0, 0.66, 1.02, 1.6, 2.38]
+        for c, h in zip(cols, ["UNIT", "TYPE", "AREA", "MOH TARGET", "\u0394"]):
+            pax.text(c, y, h, fontsize=4.6, color=grey, weight="bold", **kw)
+        y -= 0.16
+        pax.plot([0, w], [y + 0.03, y + 0.03], color="#c8c8c8", lw=0.4)
+        seen = []
+        for uid, u in plan.units.items():
+            b = u.get("duplex") or uid
+            if b in seen:
+                continue
+            seen.append(b)
+            size = next((q for q in rows if q["unit"] == b and q["item"].startswith("Unit size")), None)
+            if not size:
+                continue
+            sf, d = size["detail"].split(" SF ")
+            tgt = size["item"].split("target ")[1].replace(" SF", "")
+            col = ink if size["ok"] else acc
+            vals = [b + (" (duplex)" if u.get("duplex") else ""), u["type"], f"{sf} SF", tgt + " SF",
+                    d.strip("()")]
+            for c, v in zip(cols, vals):
+                pax.text(c, y, v, fontsize=5, color=col if c in (cols[2], cols[4]) else ink, **kw)
+            y -= 0.17
+        y -= 0.2
+        pax.text(0, y, "DEVIATIONS ON THIS LEVEL", fontsize=4.6, color=grey, weight="bold", **kw)
+        y -= 0.18
+        if not notes:
+            pax.text(0, y, "None: every room and unit on this level meets the MOH minimums.", fontsize=5,
+                     color=ink, **kw)
+        for n, unit, text in notes:
+            lines_ = textwrap.wrap(f"{unit}  {text}", 56)
+            pax.text(0.08, y - 0.005, str(n), fontsize=3.8, color="white", ha="center", weight="bold",
+                     family="DejaVu Sans", va="top",
+                     bbox=dict(boxstyle="circle,pad=0.2", fc=acc, ec="none"))
+            pax.text(0.24, y, "\n".join(lines_), fontsize=4.8, color=ink, linespacing=1.3, **kw)
+            y -= 0.12 * len(lines_) + 0.09
+        y -= 0.15
+        for t in A.get("notes", []):
+            ls = textwrap.wrap(t, 62)
+            pax.text(0, y, "\n".join(ls), fontsize=4.4, color=grey, linespacing=1.3, **kw)
+            y -= 0.11 * len(ls) + 0.08
+
     # ---- grid, title -----------------------------------------------------
-    def grid(self):
+    def grid(self, overrun=None):
         ax, W, C, Gs = self.ax, self.W, self.C, self.S["grid"]
         sp = self.ctx.spec
         allp = unary_union(list(self.ctx.outlines.values()))
         b = np.asarray(_ft(allp).bounds)
-        ov = Gs["overrun_ft"]
+        ov = Gs["overrun_ft"] if overrun is None else overrun
         rb = Gs["bubble_radius_ft"]
         x0, y0, x1, y1 = b[0] - ov, b[1] - ov, b[2] + ov, b[3] + ov
         ls = (0, (14, 3, 2, 3))
@@ -505,36 +687,50 @@ class Sheet:
                       transform=band.transAxes, family="DejaVu Sans", color="#222")
 
 
-def render(ctx, st, posts=None, site=None):
+def render(ctx, st, posts=None, site=None, mode="presentation", moh=None):
     style = ctx.spec["presentation"]
-    s = Sheet(ctx, st, style)
-    if site is None:
-        site = load_site(ctx)
+    A = style.get("analysis", {})
+    s = Sheet(ctx, st, style, centre=A.get("centre") if mode == "analysis" else None)
     if posts is None:
         posts = load_posts(ctx)
-    s.site(*site)
+    if (style.get("site") or {}).get("show", True):
+        if site is None:
+            site = load_site(ctx)
+        s.site(*site)
     s.below()
-    s.building(posts)
-    s.grid()
+    s.building(posts, furnish=(mode != "analysis" or A.get("furniture", False)))
+    s.grid(A.get("grid_overrun_ft") if mode == "analysis" else None)
+    if mode == "analysis":
+        plans, rows = moh
+        notes = s.analysis(plans, rows)
+        s.panel(plans, rows, notes)
     s.title()
     return s.fig
 
 
 def main(argv=None):
     from . import spec as S
+    from . import units_plan as U
     from .builders.context import Ctx
     argv = sys.argv[1:] if argv is None else argv
     sp = S.load()
     ctx = Ctx.build(sp)
     sts = [a for a in argv if a in ctx.outlines] or sp["presentation"]["sheet"]["storeys"]
+    modes = ["analysis"] if "--analysis" in argv else ["presentation", "analysis"] if "--both" in argv \
+        else ["presentation"]
     OUT.mkdir(parents=True, exist_ok=True)
-    site, posts = load_site(ctx), load_posts(ctx)
+    show_site = (sp["presentation"].get("site") or {}).get("show", True)
+    site, posts = (load_site(ctx) if show_site else None), load_posts(ctx)
+    plans = {s_: p for s_ in ctx.outlines if (p := U.build(ctx, s_)) is not None}
+    moh = (plans, U.moh_checks(plans, sp))
     for st in sts:
-        fig = render(ctx, st, posts, site)
-        fig.savefig(OUT / f"plan_{st}.pdf")
-        fig.savefig(OUT / f"plan_{st}.png", dpi=sp["presentation"]["sheet"]["dpi"])
-        plt.close(fig)
-        print(f"presentation plan {st} -> {OUT}")
+        for mode in modes:
+            fig = render(ctx, st, posts, site, mode=mode, moh=moh)
+            stem = f"plan_{st}" if mode == "presentation" else f"analysis_{st}"
+            fig.savefig(OUT / f"{stem}.pdf")
+            fig.savefig(OUT / f"{stem}.png", dpi=sp["presentation"]["sheet"]["dpi"])
+            plt.close(fig)
+            print(f"{mode} plan {st} -> {OUT / stem}")
 
 
 if __name__ == "__main__":

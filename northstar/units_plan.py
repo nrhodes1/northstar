@@ -81,7 +81,7 @@ def build(ctx, st) -> Plan | None:
     data = (ctx.spec.get("units") or {}).get(st)
     if not data:
         return None
-    interior = G.inset(ctx.outlines[st], ctx.wall_T)
+    interior = ctx.interior(st)
     T = thicknesses(ctx.spec)
     rooms = []
     units = {}

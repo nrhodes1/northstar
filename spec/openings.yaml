@@ -43,8 +43,10 @@ openings:
   - type: SF
     at: [-2.153, -20.66]
     width: 4.689
-  - type: W1
-    at: [89.95, -17.8]
+    # balcony slider pass (D-035): was W1 at [89.95, -17.8]
+  - type: SL
+    at: [90.33, -18.95]
+    width: 5.67
     # units plan pass (D-031): was D1 at [89.761, -16.3]
   - type: SF
     at: [-1.735, -15.866]
@@ -56,8 +58,10 @@ openings:
   - type: SF
     at: [-0.763, -4.728]
     width: 1.592
-  - type: D2
-    at: [51.836, -3.0]
+    # balcony slider pass (D-035): was D2 at [51.836, -3.0]
+  - type: SL
+    at: [51.8, -3.0]
+    width: 8.0
     # units plan pass (D-031): was D1 at [50.336, -3.0]
   - type: W3
     at: [56.802, -2.003]
@@ -107,14 +111,17 @@ openings:
     # units plan pass (D-031): was D1 at [64.199, -26.499]
   - type: W3
     at: [-0.343, -23.092]
-  - type: D1
-    at: [92.4, -22.2]
+    # balcony slider pass (D-035): was D1 at [92.4, -22.2]
     # units plan pass (D-031): was W3 at [92.573, -22.164]
-  - type: D1
-    at: [1.5, -16.9]
+    # balcony slider pass (D-035): was D1 at [1.5, -16.9]
+  - type: SL
+    at: [1.5, -19.0]
+    width: 7.5
     # units plan pass (D-031): was D2 at [1.5, -18.114]
-  - type: W1
-    at: [89.9, -17.0]
+    # balcony slider pass (D-035): was W1 at [89.9, -17.0]
+  - type: SL
+    at: [90.21, -18.4]
+    width: 6.67
     # units plan pass (D-031): was D2 at [90.142, -18.094]
   - type: W3
     at: [0.116, -13.333]
@@ -124,8 +131,10 @@ openings:
     at: [93.332, -6.845]
   - type: W1
     at: [-1.864, -6.047]
-  - type: D2
-    at: [52.003, -3.0]
+    # balcony slider pass (D-035): was D2 at [52.003, -3.0]
+  - type: SL
+    at: [51.8, -3.0]
+    width: 8.0
   - type: W3
     at: [46.802, -1.242]
   - type: W3
@@ -175,15 +184,19 @@ openings:
     at: [51.783, -26.499]
   - type: D1
     at: [59.71, -26.499]
-  - type: D1
-    at: [1.25, -16.9]
+    # balcony slider pass (D-035): was D1 at [1.25, -16.9]
+  - type: SL
+    at: [1.25, -19.0]
+    width: 7.5
     # units plan pass (D-031): was D2 at [1.25, -18.364]
   - type: W1
     at: [93.332, -6.845]
   - type: W1
     at: [-1.864, -6.047]
-  - type: D2
-    at: [63.617, -3.0]
+    # balcony slider pass (D-035): was D2 at [63.617, -3.0]
+  - type: SL
+    at: [63.135, -3.0]
+    width: 8.0
   - type: W3
     at: [68.197, -1.608]
   - type: W2
