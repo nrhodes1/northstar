@@ -1,0 +1,99 @@
+# L3 UNIT PLAN (conventions in L2.yaml). One flat (304A) and the lower
+# levels of the three duplexes (305A 4BR, 303A, 301A); their bedrooms are in
+# the L4 bars above. Wet rooms sit over the L2 stacks; duplex stairs rise into
+# the L4 bars (a stair has to finish under a bar, not under a terrace).
+storey: L3
+units:
+  # ---- 304A 2BR flat: bays 1-3 north of C. Bedrooms, bath and laundry are
+  # a copy of 203A below; living/dining sits in bay 3 (one structural bay,
+  # 11'-1" clear: MOH asks 12' - D-028).
+  - id: 304A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR2, type: bedroom, rect: [-4, 11.5, 2, -15], door: {to: H1, at: 0.85}, bed: N}
+      - {id: CL2, type: closet, rect: [2.87, 8.4, -12.6, -15], door: {to: BR2}}
+      - {id: BR1, type: bedroom_primary, rect: [11.5, 23, 2, -15], door: {to: H1, at: 0.2}, bed: N}
+      - {id: CL1, type: closet, rect: [17.2, 23, -12.6, -15], door: {to: BR1}}
+      - {id: H1, type: hall, rect: [2.87, 23, -15, -18.75]}
+      - {id: BA, type: bath, rect: [2.87, 11.5, -18.75, -24.8], door: {to: H1, at: 0.8}, tub: W}
+      - {id: WD, type: laundry, rect: [11.5, 15, -18.75, -24.8], door: {to: H1}}
+      - {id: LIN, type: linen, rect: [15, 18.5, -18.75, -24.8], door: {to: H1}}
+      - {id: CO, type: coat, rect: [18.5, 23, -18.75, -24.8], door: {to: EN}}
+      - {id: EN, type: entry, rect: [23, 27, -18.75, -24.8]}
+      - {id: K, type: kitchen, rect: [27, 34.5, -18.75, -24.8], counter: [S, E], fridge: [W, start]}
+      - {id: LD, type: living_dining, rect: [23, 34.5, 2, -18.75]}
+
+  # ---- 305A: lower level of the 4BR duplex (NW wing). Straight stair along
+  # the C wall rising west (lands at the west end of the L4 bar, where it
+  # serves BR4); great room with the kitchen at the shallow west end and
+  # living/dining in the deep east part. 4BR needs two full baths: both on L4.
+  - id: 305A
+    type: 4BR
+    bedrooms: 4
+    duplex: "305"
+    rooms:
+      - {id: PAN, type: storage, rect: [-5, 1.5, -24.8, -28.4], door: {to: K}}   # under the L4 landing
+      - {id: ST, type: stair, rect: [1.5, 14, -24.8, -28.4], up: W, risers: 16}
+      - {id: K, type: kitchen, rect: [-5, 5, -28.4, -48], counter: [W], fridge: [N, end]}
+      - {id: LD, type: living_dining, rect: [5, 23, -24.8, -48]}
+
+  # ---- 303A: lower level of the center duplex. Entry, half bath and a
+  # stair along the porch wall (rising east into the L4 bar). Living in bay 4
+  # (no balcony recess), dining beside it, kitchen peninsula between them;
+  # the grid-B post stands exposed at the end of the peninsula.
+  - id: 303A
+    type: 2BR
+    bedrooms: 2
+    duplex: "303"
+    rooms:
+      - {id: EN, type: entry, rect: [34.5, 40, -18.75, -24.8]}
+      - {id: ST, type: stair, rect: [40, 52.5, -21.3, -24.8], up: E, risers: 16}
+      - {id: H2, type: hall, rect: [40, 52.5, -18.75, -21.3]}
+      - {id: HB, type: half_bath, rect: [52.5, 57.5, -18.75, -24.8], door: {to: H2}, tub: E}
+      - {id: CO, type: coat, rect: [34.5, 38, -12.8, -18.75], door: {to: EN}}
+      - {id: LV, type: living, rect: [34.5, 47, 2, -12.8]}
+      - {id: K, type: kitchen, rect: [38, 47, -12.8, -18.75], counter: [W, N], fridge: [W, start]}
+      - {id: DN, type: dining, rect: [47, 57.5, 2, -15]}
+      - {id: H, type: hall, rect: [47, 52.5, -15, -18.75]}
+      - {id: PAN, type: storage, rect: [52.5, 57.5, -15, -18.75], door: {to: H}}
+
+  # ---- 302A 2BR flat: bays 6-9. Living/dining behind balcony 302B, bedrooms
+  # over the 201A bedrooms, bath over the 201A kitchen. The 301 stair cuts
+  # through the south band, so closets line the hall above it.
+  - id: 302A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: LD, type: living_dining, rect: [57.5, 69, 2, -18.75]}
+      - {id: EN, type: entry, rect: [57.5, 62, -18.75, -24.8]}
+      - {id: K, type: kitchen, rect: [62, 70.5, -18.75, -24.8], counter: [S, E], fridge: [W, end]}
+      - {id: BR1, type: bedroom_primary, rect: [69, 80.5, 2, -15], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [69, 74.8, -12.6, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [80.5, 95, 2, -15], door: {to: H, at: 0.8}, bed: N}
+      - {id: CL2, type: closet, rect: [80.5, 85.5, -12.6, -15], door: {to: BR2}}
+      - {id: H, type: hall, rect: [69, 95, -15, -18.75]}
+      - {id: H3, type: hall, rect: [69, 74, -18.75, -21.3]}
+      - {id: WD, type: laundry, rect: [74, 78, -18.75, -21.3], door: {to: H}}
+      - {id: LIN, type: linen, rect: [78, 84.2, -18.75, -21.3], door: {to: H}}
+      - {id: BA, type: bath, rect: [84.2, 95, -18.75, -24.87], door: {to: H, at: 0.3}, tub: E}
+
+  # ---- 301A: lower level of the SE duplex (SE wing). The stair turns: a
+  # short flight north out of the wing, a landing, then a run east under the
+  # L4 SE bar.
+  - id: 301A
+    type: 2BR
+    bedrooms: 2
+    duplex: "301"
+    rooms:
+      - {id: ST1, type: stair, rect: [70.5, 74.5, -24.87, -27.6], up: N, risers: 4}
+      - {id: LND, type: stair, rect: [70.5, 74.5, -21.3, -24.87], landing: 4}
+      - {id: ST2, type: stair, rect: [74.5, 84.5, -21.3, -24.87], up: E, risers: 12, from: 4}
+      - {id: EN, type: entry, rect: [69, 77, -27.6, -31.5]}
+      - {id: HB, type: half_bath, rect: [69, 77, -31.5, -48], door: {to: EN}, tub: S, wc_wall: W}
+      - {id: LD, type: living_dining, rect: [74.5, 100, -24.87, -48]}
+      - {id: K, type: kitchen, rect: [89.5, 100, -24.87, -35], counter: [E, N], fridge: [W, end]}
+
+extra_walls:
+  # pier wrapping the grid-6 / B post at the 302A living room's west edge
+  - {line: [[57.5, -9.5], [57.5, -15.2]], kind: partition}

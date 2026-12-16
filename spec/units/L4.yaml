@@ -1,0 +1,61 @@
+# L4 UNIT PLAN (conventions in L2.yaml): the upper (bedroom) levels of the
+# three duplexes, one per L4 bar. Stair rooms with `opening: true` are holes
+# in the L4 floor over the L3 flights. Baths stack over the L3 baths/kitchens.
+storey: L4
+units:
+  # ---- 305B: 4 bedrooms + 2 full baths (NW bar)
+  - id: 305B
+    type: 4BR
+    bedrooms: 4
+    duplex: "305"
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [-5, 11.5, 2, -15], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [3, 8.4, -12.6, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [11.5, 23, 2, -15], door: {to: H, at: 0.2}, bed: N}
+      - {id: CL2, type: closet, rect: [17.2, 23, -12.6, -15], door: {to: BR2}}
+      - {id: H, type: hall, rect: [-5, 23, -15, -18.75]}
+      - {id: H3, type: hall, rect: [-5, 3, -18.75, -24.8]}
+      - {id: LND, type: hall, rect: [-5, 1.5, -24.8, -28.4]}
+      - {id: ST, type: stair, rect: [1.5, 14, -24.8, -28.4], opening: true}
+      - {id: BA1, type: bath, rect: [3, 11.5, -18.75, -24.8], door: {to: H, at: 0.5}, tub: S}
+      - {id: BA2, type: bath, rect: [11.5, 18, -18.75, -24.8], door: {to: H, at: 0.5}, tub: S}
+      - {id: H2, type: hall, rect: [18, 23, -18.75, -28.4]}
+      - {id: WD, type: laundry, rect: [14, 18, -24.8, -28.4], door: {to: H2}}
+      - {id: BR3, type: bedroom, rect: [8.5, 23, -28.4, -48], door: {to: H2}, bed: S}
+      - {id: BR4, type: bedroom, rect: [-5, 8.5, -28.4, -48], door: {to: LND}, bed: E}
+
+  # ---- 303B: 2 bedrooms + full bath (center bar); a third MOH bedroom does
+  # not fit beside the stair in 494 SF (D-030, OPEN)
+  - id: 303B
+    type: 2BR
+    bedrooms: 2
+    duplex: "303"
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [34.5, 45.5, 2, -15], door: {to: H, at: 0.7}, bed: N}
+      - {id: CL1, type: closet, rect: [35, 40.5, -12.5, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [45.5, 57.5, 2, -15], door: {to: H, at: 0.2}, bed: N}
+      - {id: CL2, type: closet, rect: [50.5, 57.5, -12.5, -15], door: {to: BR2}}
+      - {id: BA, type: bath, poly: [[34.5, -15], [41, -15], [41, -21.3], [40, -21.3], [40, -24.87], [34.5, -24.87]], door: {to: H}, tub: W}
+      - {id: H, type: hall, rect: [41, 57.5, -15, -18.3]}
+      - {id: WD, type: laundry, rect: [41, 46, -18.3, -21.3], door: {to: H}}
+      - {id: LIN, type: linen, rect: [46, 52.5, -18.3, -21.3], door: {to: H}}
+      - {id: ST, type: stair, rect: [40, 52.5, -21.3, -24.87], opening: true}
+      - {id: LND, type: hall, rect: [52.5, 57.5, -18.3, -24.87]}
+
+  # ---- 301B: 2 bedrooms + full bath (SE bar)
+  - id: 301B
+    type: 2BR
+    bedrooms: 2
+    duplex: "301"
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [69, 81, 2, -15], door: {to: H, at: 0.8}, bed: N}
+      - {id: CL1, type: closet, rect: [69, 75, -12.5, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [81, 95, 2, -15], door: {to: H, at: 0.2}, bed: N}
+      - {id: CL2, type: closet, rect: [86, 95, -12.5, -15], door: {to: BR2}}
+      - {id: BA, type: bath, rect: [69, 76.5, -15, -21.3], door: {to: H, at: 0.5}, tub: W}
+      - {id: LIN, type: linen, rect: [69, 74.5, -21.3, -24.87], door: {to: BA}}
+      - {id: H, type: hall, rect: [76.5, 95, -15, -18.3]}
+      - {id: WD, type: laundry, rect: [76.5, 81, -18.3, -21.3], door: {to: H}}
+      - {id: STO, type: storage, rect: [81, 84.5, -18.3, -21.3], door: {to: H}}
+      - {id: ST, type: stair, rect: [74.5, 84.5, -21.3, -24.87], opening: true}
+      - {id: LND, type: hall, rect: [84.5, 95, -18.3, -24.87]}

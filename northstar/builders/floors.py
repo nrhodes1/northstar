@@ -35,6 +35,13 @@ def build_floors(ctx: Ctx, model: Model):
         below = ctx.storey_below(st)
         z = sp.level_z(st)
         region = G.inset(unary_union([ctx.outlines[st], ctx.outlines[below]]), face)
+        # duplex stair openings from the units plan (spec/units/<st>.yaml)
+        from .structure import units_plan_cached
+        from ..units_plan import slab_openings
+        plan = units_plan_cached(ctx, st)
+        hole = slab_openings(plan) if plan else None
+        if hole is not None and not hole.is_empty:
+            region = region.difference(hole)
         dz = z
         for lay in st_spec["floors"]["assembly"]:
             t = L(lay["thickness"])
@@ -42,6 +49,8 @@ def build_floors(ctx: Ctx, model: Model):
                 reg = region
             else:  # finishes only inside the storey's own walls
                 reg = G.inset(ctx.outlines[st], ctx.wall_T)
+                if hole is not None and not hole.is_empty:
+                    reg = reg.difference(hole)
             if lay.get("material"):
                 model.add("structure" if lay.get("structural") else "interiors",
                           "slabs/clt" if lay.get("structural") else f"floor_build_up/{lay['name']}",

@@ -1,0 +1,52 @@
+# L1 UNIT PLAN (see L2.yaml for conventions). North face is 1'-0" inside the
+# upper floors, so bedrooms run to y=-16'-0" (12' clear + closet) and the hall
+# and wet band shift 1' south; wet rooms stay under the L2 stacks.
+storey: L1
+units:
+  - id: 102A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [23, 34.5, 2, -16], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [23, 28.8, -13.6, -16], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [34.5, 45, 2, -16], door: {to: H, at: 0.15}, bed: N}
+      - {id: CL2, type: closet, rect: [39.7, 45, -13.6, -16], door: {to: BR2}}
+      - {id: H, type: hall, rect: [23, 45, -16, -19.6]}
+      - {id: WD, type: laundry, rect: [23, 26.6, -19.6, -22.2], door: {to: EN}}
+      - {id: CO, type: coat, rect: [23, 26.6, -22.2, -25], door: {to: EN}}
+      - {id: EN, type: entry, rect: [26.6, 34.5, -19.6, -25]}
+      - {id: BA, type: bath, rect: [34.5, 43, -19.6, -25], door: {to: H, at: 0.5}, tub: S}
+      - {id: LIN, type: linen, rect: [43, 45, -19.6, -25], door: {to: H}}
+      - {id: LV, type: living, rect: [45, 57.5, 2, -17.8]}
+      - {id: K, type: kitchen, rect: [45, 57.5, -17.8, -25], counter: [S, E], fridge: [W, start]}
+      - {id: DN, type: dining, rect: [57.5, 69, 2, -14.5]}
+      - {id: FX, type: flex, rect: [57.5, 69, -14.5, -25]}
+
+  - id: 101A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [69, 80.5, 2, -16], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [69, 74.8, -13.6, -16], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [80.5, 95, 2, -16], door: {to: H, at: 0.3}, bed: N}
+      - {id: CL2, type: closet, rect: [84.7, 88, -11.4, -16], door: {to: BR2}}   # tucked against the balcony notch so BR2 reaches the hall
+      - {id: H, type: hall, rect: [72.5, 95, -16, -19.6]}
+      - {id: BA, type: bath, rect: [69, 78.5, -19.6, -25], door: {to: H, at: 0.5}, tub: S}
+      - {id: H2, type: hall, rect: [78.5, 82.3, -19.6, -25]}
+      - {id: K, type: kitchen, rect: [82.3, 92, -19.6, -25], counter: [N, E], fridge: [W, start]}
+      - {id: WD, type: laundry, rect: [69, 72.5, -16, -19.6], door: {to: H}}   # over/under the bath stack
+      # L1 wing is ~1' smaller than L2: no separate entry; the door from the
+      # porch opens into the living/dining with a coat closet beside it (D-027)
+      - {id: CO, type: coat, rect: [69, 74.5, -25, -27.6], door: {to: LD}}
+      - {id: LD, type: living_dining, poly: [[69, -25], [82.3, -25], [92, -25], [92, -22], [100, -22], [100, -46], [69, -46]]}
+
+common:
+  - {id: "105", type: commercial, rect: [-5, 23, 2, -48]}
+  - {id: 105R, type: restroom, rect: [1, 11.5, -17, -24.8], door: {to: "105"}}
+  - {id: "106", type: boh, rect: [11.5, 15, -17, -24.8], door: {to: "105"}}
+  - {id: "107", type: storage, rect: [15, 23, -17, -24.8], door: {to: "105"}}
+  - {id: "104", type: trash, rect: [15, 23, -24.8, -34.5]}
+  - {id: "103", type: fire_water, rect: [15, 23, -34.5, -48]}
+
+extra_walls:
+  - {line: [[57.5, -9.5], [57.5, -15.2]], kind: partition}

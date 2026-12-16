@@ -24,16 +24,25 @@ roof:
   # NOTE: level ROOF = top of roof CLT. Build-up sits above it.
 
 interior_support:
-  # CLT clear span limit. Floors spanning A->C (~25') exceed it, so a
-  # glulam bearing line is introduced. Posts are placed where interior walls
-  # stack on all storeys; anywhere a post has to land in a room it is
-  # flagged in the build report.
+  # CLT clear span limit. Floors spanning A->C (~25') exceed it, so glulam
+  # bearing lines are introduced. `posts:` fixes post positions along a line
+  # (grid names or ft); they are placed in the unit-plan walls that stack
+  # L1-L3 (decisions.md D-029). `storeys:` limits a line to some storeys
+  # (beams sit under the ceiling of that storey). A post that lands in a room
+  # is flagged in the build report with the room it stands in.
   clt_max_span: "18'-0\""
+  beam_max_span: "16'-0\""
   bearing_lines:      # glulam lines; y/x_from/x_to = grid names or feet
-    - {y: "B", x_from: "1", x_to: "9"}          # spine of the main block
-    - {y: "C", x_from: -6, x_to: 23}            # NW wing beyond the porch wall
-    - {y: "C", x_from: 69, x_to: 99}            # SE wing beyond the porch wall
-    - {y: -36.0, x_from: -6, x_to: 23}          # NW wedge (deepest part of the wing)
+    # spine of the main block: posts on grids 2-8 in bedroom / demising walls
+    - {y: "B", x_from: -6, x_to: 99, storeys: [L1, L2, L3], posts: ["2", "3", "4", 45, "6", "7", 80.5]}
+    # L4 roof: one post per bar, in the wall between its two north bedrooms
+    - {y: "B", x_from: -6, x_to: 99, storeys: [L4], posts: ["2", 45.5, 81]}
+    # NW wing beyond the porch wall: post at grid 2 in the bath wall stack
+    - {y: "C", x_from: -6, x_to: 23, posts: ["2"]}
+    # SE wing beyond the porch wall: post at the end of the bath stack
+    - {y: "C", x_from: 69, x_to: 99, posts: [78.5]}
+    # NW wedge (deepest part of the wing): post under the L4 BR3/BR4 wall
+    - {y: -36.0, x_from: -6, x_to: 23, posts: [8.5]}
   post: {size: ["5 1/2\"", "5 1/2\""], material: glulam}
   beam: {size: ["5 1/2\"", "12\""], material: glulam, placement: in_floor}  # flush/dropped
   post_max_spacing: "11'-6\""

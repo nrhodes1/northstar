@@ -90,34 +90,60 @@ def check_posts(model, ctx):
 
 
 def check_clt_span(model, ctx):
-    """Sample each storey's floor plate on a 1' grid; the CLT span at a
-    point is the distance between the supports (bearing walls or glulam
-    lines) above and below it in the span direction (Y)."""
+    """CLT span between supports, per span direction. Floor plates span in Y
+    by default; `structure.interior_support.span_zones` can set X for parts
+    of the plan (e.g. the wings). Supports = exterior walls + bearing lines
+    perpendicular to the span."""
     import numpy as np
-    from shapely.geometry import LineString
+    from shapely.geometry import LineString, Point
     from northstar.builders.structure import bearing_segments
+    from northstar.units import P
+    from northstar import geom as G
     sp = ctx.spec
-    mx = L(sp["structure"]["interior_support"]["clt_max_span"])
+    s_ = sp["structure"]["interior_support"]
+    mx = L(s_["clt_max_span"])
+    zones = [(G.polygon([P(p) for p in z["poly"]]), z["dir"]) for z in s_.get("span_zones", [])]
     segs = bearing_segments(ctx)
     worst, where = 0.0, None
     for st, g in ctx.outlines.items():
         inner = g.buffer(-ctx.structure_inner, join_style=2)
         minx, miny, maxx, maxy = inner.bounds
-        lines = [(y, a, b) for s_, y, a, b in segs if s_ == st]
+        lines = [ln for s0, ln in segs if s0 == st]
         for x in np.arange(minx + 0.15, maxx, 0.3):
-            cut = LineString([(x, miny - 1), (x, maxy + 1)]).intersection(inner)
-            for piece in getattr(cut, "geoms", [cut]):
-                if piece.is_empty:
+            for y in np.arange(miny + 0.15, maxy, 0.3):
+                pt = Point(x, y)
+                if not inner.contains(pt):
                     continue
-                ys = sorted(c[1] for c in piece.coords)
-                sup = [ys[0], ys[-1]] + [y for y, a, b in lines if a <= x <= b and ys[0] < y < ys[-1]]
+                d = next((dd for zp, dd in zones if zp.contains(pt)), "y")
+                if d == "y":
+                    cut = LineString([(x, miny - 1), (x, maxy + 1)])
+                else:
+                    cut = LineString([(minx - 1, y), (maxx + 1, y)])
+                piece = cut.intersection(inner)
+                cand = [pp for pp in getattr(piece, "geoms", [piece]) if pp.geom_type == "LineString"
+                        and pp.distance(pt) < 1e-6]
+                if not cand:
+                    continue
+                pc = cand[0]
+                k = 1 if d == "y" else 0
+                ends = sorted(c[k] for c in pc.coords)
+                sup = [ends[0], ends[-1]]
+                for ln in lines:
+                    x_ = ln.intersection(pc)
+                    for q in getattr(x_, "geoms", [x_]):
+                        if q.geom_type == "Point":
+                            sup.append(q.coords[0][k])
                 sup.sort()
-                span = max(b - a for a, b in zip(sup[:-1], sup[1:]))
+                v = pt.coords[0][k]
+                lo = max(c for c in sup if c <= v + 1e-6)
+                hi = min(c for c in sup if c >= v - 1e-6)
+                span = hi - lo
                 if span > worst:
-                    worst, where = span, (st, x)
-    st, x = where
+                    worst, where = span, (st, x, y, d)
+    st, x, y, d = where
     return _r("CLT span between supports", worst <= mx + 1e-3,
-              f"worst {fmt_ftin(worst)} at {st}, x={x / FT:.1f}' (limit {fmt_ftin(mx)})", warn=True)
+              f"worst {fmt_ftin(worst)} ({d}-span) at {st} ({x / FT:.0f}', {y / FT:.0f}') (limit {fmt_ftin(mx)})",
+              warn=True)
 
 
 def check_openings_hosted(model, ctx):

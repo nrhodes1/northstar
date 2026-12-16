@@ -25,7 +25,8 @@ openings:
   - type: W1
     at: [95.859, -28.956]
   - type: D1
-    at: [69.503, -28.68]
+    at: [69.95, -30.5]
+    # units plan pass (D-031): was D1 at [69.503, -28.68]
   - type: D1
     at: [23.349, -28.602]
   - type: D1
@@ -34,17 +35,17 @@ openings:
     at: [40.283, -26.499]
   - type: W1
     at: [51.783, -26.499]
-  - type: D1
+  - type: W1
     at: [64.199, -26.499]
+    # units plan pass (D-031): was D1 at [64.199, -26.499]
   - type: W3
     at: [92.084, -22.268]
   - type: SF
     at: [-2.153, -20.66]
     width: 4.689
-  - type: D1
-    at: [90.385, -19.235]
-  - type: D1
-    at: [89.761, -16.3]
+  - type: W1
+    at: [89.95, -17.8]
+    # units plan pass (D-031): was D1 at [89.761, -16.3]
   - type: SF
     at: [-1.735, -15.866]
     width: 4.689
@@ -55,10 +56,9 @@ openings:
   - type: SF
     at: [-0.763, -4.728]
     width: 1.592
-  - type: D1
-    at: [50.336, -3.0]
-  - type: D1
-    at: [53.336, -3.0]
+  - type: D2
+    at: [51.836, -3.0]
+    # units plan pass (D-031): was D1 at [50.336, -3.0]
   - type: W3
     at: [56.802, -2.003]
   - type: W3
@@ -102,18 +102,20 @@ openings:
   - type: W1
     at: [52.033, -26.499]
     raise: 0.472
-  - type: D1
+  - type: W1
     at: [64.199, -26.499]
+    # units plan pass (D-031): was D1 at [64.199, -26.499]
   - type: W3
     at: [-0.343, -23.092]
-  - type: W3
-    at: [92.573, -22.164]
-  - type: D2
-    at: [1.5, -18.114]
-  - type: D2
-    at: [90.142, -18.094]
   - type: D1
-    at: [1.5, -14.26]
+    at: [92.4, -22.2]
+    # units plan pass (D-031): was W3 at [92.573, -22.164]
+  - type: D1
+    at: [1.5, -16.9]
+    # units plan pass (D-031): was D2 at [1.5, -18.114]
+  - type: W1
+    at: [89.9, -17.0]
+    # units plan pass (D-031): was D2 at [90.142, -18.094]
   - type: W3
     at: [0.116, -13.333]
   - type: W3
@@ -173,8 +175,9 @@ openings:
     at: [51.783, -26.499]
   - type: D1
     at: [59.71, -26.499]
-  - type: D2
-    at: [1.25, -18.364]
+  - type: D1
+    at: [1.25, -16.9]
+    # units plan pass (D-031): was D2 at [1.25, -18.364]
   - type: W1
     at: [93.332, -6.845]
   - type: W1
@@ -217,7 +220,8 @@ openings:
   - type: W1
     at: [75.91, -26.499]
   - type: D1
-    at: [82.62, -26.499]
+    at: [86.3, -26.499]
+    # units plan pass (D-031): was D1 at [82.62, -26.499]
   - type: W1
     at: [89.331, -26.499]
   - type: D1
@@ -229,7 +233,8 @@ openings:
   - type: W1
     at: [-2.91, -18.029]
   - type: D1
-    at: [57.499, -11.399]
+    at: [57.499, -16.65]
+    # units plan pass (D-031): was D1 at [57.499, -11.399]
   - type: W1
     at: [93.332, -6.845]
   - type: W1

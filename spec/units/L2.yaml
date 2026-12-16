@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# L2 UNIT PLAN — rooms in feet (drawing frame); rect: [x0, x1, y0, y1].
+# Rooms are clipped to the inside face of the exterior wall, so rects may
+# overshoot the facade. Walls are generated on shared edges (open between
+# living/dining/kitchen/hall/entry of the same unit). door: {to, at 0..1, w}.
+# Design rules (decisions.md D-023..):
+#  - unit + bedroom walls on grids 3-7 so bearing-line posts hide in them
+#  - bedrooms: facade to y=-15'-0" (12' clear + 2' closet), off a hall at B
+#  - wet rooms in the south band y=-18'-9" to the porch wall, stacked L1-L4
+# ---------------------------------------------------------------------------
+storey: L2
+units:
+  - id: 203A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR2, type: bedroom, rect: [-4, 11.5, 2, -15], door: {to: H1, at: 0.85}, bed: N}
+      - {id: CL2, type: closet, rect: [3.12, 8.4, -12.6, -15], door: {to: BR2}}
+      - {id: BR1, type: bedroom_primary, rect: [11.5, 23, 2, -15], door: {to: H1, at: 0.2}, bed: N}
+      - {id: CL1, type: closet, rect: [17.2, 23, -12.6, -15], door: {to: BR1}}
+      - {id: H1, type: hall, rect: [3.12, 23, -15, -18.75]}
+      - {id: BA, type: bath, rect: [3.12, 11.5, -18.75, -24.8], door: {to: H1, at: 0.8}, tub: W}
+      - {id: WD, type: laundry, rect: [11.5, 15.5, -18.75, -21.8], door: {to: H1}}
+      - {id: CO, type: coat, rect: [11.5, 15, -21.8, -24.8], door: {to: EN}}
+      - {id: LIN, type: linen, rect: [15, 18.5, -18.75, -24.8], door: {to: H2}}
+      - {id: H2, type: hall, rect: [18.5, 23, -18.75, -24.8]}
+      - {id: EN, type: entry, rect: [15, 23, -24.8, -31.5]}
+      - {id: LD, type: living_dining, rect: [-5, 15, -24.8, -48]}
+      - {id: K, type: kitchen, rect: [15, 23, -31.5, -48], counter: [E, S], fridge: [N, end]}
+
+  - id: 202A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [23, 34.5, 2, -15], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [23, 28.8, -12.6, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [34.5, 45, 2, -15], door: {to: H, at: 0.15}, bed: N}
+      - {id: CL2, type: closet, rect: [39.7, 45, -12.6, -15], door: {to: BR2}}
+      - {id: H, type: hall, rect: [23, 45, -15, -18.75]}
+      - {id: WD, type: laundry, rect: [23, 26.6, -18.75, -21.8], door: {to: EN}}
+      - {id: CO, type: coat, rect: [23, 26.6, -21.8, -25], door: {to: EN}}
+      - {id: EN, type: entry, rect: [26.6, 34.5, -18.75, -25]}
+      - {id: BA, type: bath, rect: [34.5, 42.5, -18.75, -25], door: {to: H, at: 0.5}, tub: E}
+      - {id: LIN, type: linen, rect: [42.5, 45, -18.75, -25], door: {to: H}}
+      - {id: LV, type: living, rect: [45, 57.5, 2, -17.2]}
+      - {id: K, type: kitchen, rect: [45, 57.5, -17.2, -25], counter: [S, E], fridge: [W, start]}
+      - {id: DN, type: dining, rect: [57.5, 69, 2, -14]}
+      - {id: FX, type: flex, rect: [57.5, 69, -14, -25]}
+
+  - id: 201A
+    type: 2BR
+    bedrooms: 2
+    rooms:
+      - {id: BR1, type: bedroom_primary, rect: [69, 80.5, 2, -15], door: {to: H, at: 0.85}, bed: N}
+      - {id: CL1, type: closet, rect: [69, 74.8, -12.6, -15], door: {to: BR1}}
+      - {id: BR2, type: bedroom, rect: [80.5, 95, 2, -15], door: {to: H, at: 0.3}, bed: N}
+      - {id: CL2, type: closet, rect: [84.7, 88, -10.6, -15], door: {to: BR2}}   # tucked against the balcony notch so BR2 reaches the hall
+      - {id: H, type: hall, rect: [72.5, 95, -15, -18.75]}
+      - {id: BA, type: bath, rect: [69, 78.5, -18.75, -25], door: {to: H, at: 0.5}, tub: W}
+      - {id: H2, type: hall, rect: [78.5, 82.3, -18.75, -25]}
+      - {id: K, type: kitchen, rect: [82.3, 92, -18.75, -25], counter: [N, E], fridge: [W, start]}
+      - {id: WD, type: laundry, rect: [69, 72.5, -15, -18.75], door: {to: H}}   # over/under the bath stack
+      - {id: EN, type: entry, rect: [69, 78.5, -25, -30.5]}
+      - {id: CO, type: coat, rect: [74.5, 78.5, -30.5, -33.2], door: {to: EN}}
+      - {id: LD, type: living_dining, poly: [[78.5, -25], [82.3, -25], [92, -25], [92, -22], [100, -22], [100, -46], [69, -46], [69, -30.5], [74.5, -30.5], [74.5, -33.2], [78.5, -33.2], [78.5, -30.5]]}
+
+extra_walls:
+  # pier wrapping the grid-6 / B post between 202A living and dining
+  - {line: [[57.5, -9.5], [57.5, -15.2]], kind: partition}

@@ -121,9 +121,31 @@ def fire_separation(ctx, openings):
 
 # ------------------------------------------------------------ plumbing stacks
 def wet_stacking(ctx, tol_ft=4.0):
-    fx = (ctx.spec.get("fixtures") or {}).get("fixtures") or {}
+    """WC/tub not over a wet room of the storey below (units plan), else the
+    legacy fixtures.yaml point check."""
+    from .builders.structure import units_plan_cached
+    from .units_plan import WET_TYPES
     names = list(ctx.outlines)
     out = []
+    plans = {st: units_plan_cached(ctx, st) for st in names}
+    if any(plans.values()):
+        for i, st in enumerate(names[1:], 1):
+            up, dn = plans[st], plans[names[i - 1]]
+            if up is None or dn is None:
+                continue
+            wet_below = [r.poly for r in dn.rooms if r.type in WET_TYPES | {"restroom"}]
+            for kind, poly in up.fixtures:
+                if kind not in ("wc", "tub") or poly.is_empty:
+                    continue
+                c = poly.centroid
+                d = min((w.distance(c) for w in wet_below), default=99 * FT) / FT
+                if d > tol_ft:
+                    out.append(dict(storey=st, kind="wet_stack", severity="coord", xy=(c.x, c.y),
+                                    title=f"{kind.upper()} not stacked ({d:.0f}' offset)",
+                                    text=f"No wet room within {tol_ft:.0f}' on {names[i - 1]} below: horizontal "
+                                         f"drain run in the floor zone."))
+        return out
+    fx = (ctx.spec.get("fixtures") or {}).get("fixtures") or {}
     for i, st in enumerate(names[1:], 1):
         below = fx.get(names[i - 1], [])
         for f in fx.get(st, []):
@@ -193,10 +215,11 @@ def structure_flags(model):
     for e in model.elements:
         if e.layer == "posts" and not e.props.get("in_wall"):
             c = e.mesh.centroid
+            room = e.props.get("room") or "a room"
             out.append(dict(storey=e.level, kind="post", severity="coord", xy=(c[0], c[1]),
-                            title="Post in room",
-                            text="Glulam post on the bearing line can't be hidden in a stacked partition - "
-                                 "move partition, add transfer, or deepen beam."))
+                            title=f"Exposed post in {room}",
+                            text="Glulam post on the bearing line stands free in an open room (no stacked "
+                                 "partition here) - accept as an exposed column, add a pier, or move it."))
     return out
 
 
