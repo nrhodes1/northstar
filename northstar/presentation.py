@@ -392,7 +392,8 @@ class Sheet:
         for d in plan.doors:
             c, u, w = np.asarray(d["c"]), np.asarray(d["d"]), d["w"]
             n = np.array([-u[1], u[0]])
-            if not d["r"].poly.contains(Point(*(c + n * 0.25))):
+            into = d.get("into") or d["r"]
+            if not into.poly.contains(Point(*(c + n * 0.25))):
                 n = -n
             if d.get("kind") == "bifold":
                 zz = []
@@ -401,6 +402,11 @@ class Sheet:
                     zz.append(np.array([a, c + u * k * w / 4 + n * w / 9, c]) / FT)
                 ax.add_collection(LineCollection(zz, lw=W["door_swing"] * 1.2, colors=C["door"],
                                                  zorder=Z["opening"]))
+                continue
+            if d.get("kind") == "pocket":
+                lf = np.array([c - u * w * 1.05, c - u * w * 0.05]) / FT
+                ax.plot(lf[:, 0], lf[:, 1], color=C["door"], lw=W["door_leaf"], zorder=Z["opening"],
+                        solid_capstyle="butt")
                 continue
             hinge = c - u * w / 2
             th = np.linspace(0, math.pi / 2, 24)

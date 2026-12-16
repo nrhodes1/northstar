@@ -1,0 +1,50 @@
+# ---------------------------------------------------------------------------
+# ACCESSIBILITY & FIT RULES used by northstar.fit (doors, baths, kitchens)
+# D-038. Basis: FHA Type B / 521 CMR Group 2B for every single-level flat,
+# Group 2A (fully accessible) for 5% of units (`accessible: 2A` on a unit),
+# 2010 ADA 404.2.4 maneuvering clearances at every passage door (client
+# direction: "door swings ADA compliant with push/pull"). Duplex upper
+# floors are exempt from Type B but still get the door clearances.
+# All values feet-inches strings or feet.
+# ---------------------------------------------------------------------------
+doors:
+  leaf: "2'-10\""                 # 34" leaf -> 32" clear
+  # 404.2.4.1 (no closer at unit doors). A door passes if, on EACH side,
+  # one approach fits inside the room (free of walls and fixtures).
+  approaches:
+    pull:
+      front: {depth: "5'-0\"", beyond_latch: "1'-6\""}
+      latch: {depth: "4'-0\"", beyond_latch: "2'-0\""}
+      hinge: {depth: "5'-0\"", beyond_latch: "3'-0\""}
+    push:
+      front: {depth: "4'-0\"", beyond_latch: "0\""}
+      latch: {depth: "3'-6\"", beyond_latch: "2'-0\""}
+      hinge: {depth: "3'-6\"", beyond_hinge: "1'-10\""}
+  exempt: [closet, coat, linen, laundry, storage, boh, trash, fire_water, mech, stair]
+  # default swing (into which side): baths swing out so their clear floor stays free
+  swing_out_of: [bath, half_bath]
+  search_step: "2\""
+
+baths:
+  tub: ["5'-0\"", "2'-6\""]       # length along wall, depth
+  wc: ["1'-8\"", "2'-4\""]        # width, depth (tank + elongated bowl)
+  lav: ["2'-0\"", "1'-9\""]       # vanity width, depth
+  wc_centre_side: "1'-6\""        # 18" to the wall/tub on one side
+  wc_centre_other: "1'-3\""       # 15" to anything on the other side
+  clear_floor: ["2'-6\"", "4'-0\""]   # 30"x48" in front of WC and lav, beside the tub
+  turning_2A: "5'-0\""            # 60" turning circle in Group 2A baths
+  step: "3\""
+
+kitchens:
+  counter_depth: "2'-0\""
+  range: "2'-6\""
+  fridge: ["3'-0\"", "2'-6\""]     # width, depth
+  sink: "2'-9\""
+  landing_range: "2'-0\""         # counter beside the range (one side), 1'-0" min other side
+  landing_range_other: "1'-0\""
+  landing_fridge: "1'-6\""
+  # usable counter length, excluding range and fridge, by bedroom count
+  min_counter: {0: "8'-0\"", 1: "8'-0\"", 2: "10'-0\"", 3: "12'-0\"", 4: "14'-0\""}
+  aisle: "3'-4\""                 # 40" between opposite counters (Type B)
+  aisle_U_2A: "5'-0\""            # U-kitchens in Group 2A units
+  peninsula_gap: "3'-0\""         # passage left at the end of a peninsula

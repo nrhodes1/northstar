@@ -525,6 +525,25 @@ def fixture_symbols(plan):
                 out.append((affinity.scale(e, FT, FT, origin=(0, 0)), "fine"))
             elif kind == "counter":
                 out.append((p, "fix"))
+            elif kind == "range":
+                out.append((p, "fix"))
+                cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+                hx, hy = (b[2] - b[0]) * 0.22, (b[3] - b[1]) * 0.22
+                for sx in (-1, 1):
+                    for sy in (-1, 1):
+                        rr = 0.33 if sx * sy > 0 else 0.26
+                        out.append((affinity.scale(Point(cx + sx * hx, cy + sy * hy).buffer(rr), FT, FT,
+                                                   origin=(0, 0)), "fine"))
+            elif kind == "sink":
+                w_, h_ = b[2] - b[0], b[3] - b[1]
+                cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+                if w_ >= h_:
+                    g = [rbox(cx - w_ * 0.44, cy - h_ * 0.3, cx - 0.06, cy + h_ * 0.3, 0.15),
+                         rbox(cx + 0.06, cy - h_ * 0.3, cx + w_ * 0.44, cy + h_ * 0.3, 0.15)]
+                else:
+                    g = [rbox(cx - w_ * 0.3, cy - h_ * 0.44, cx + w_ * 0.3, cy - 0.06, 0.15),
+                         rbox(cx - w_ * 0.3, cy + 0.06, cx + w_ * 0.3, cy + h_ * 0.44, 0.15)]
+                out += [(affinity.scale(x, FT, FT, origin=(0, 0)), "fine") for x in g]
             elif kind == "fridge":
                 out.append((p, "fix"))
                 out.append((affinity.scale(LineString([(b[0], b[1]), (b[2], b[3])]), FT, FT, origin=(0, 0)),
@@ -534,7 +553,7 @@ def fixture_symbols(plan):
                 cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
                 out.append((affinity.scale(Point(cx, cy).buffer(min(b[2] - b[0], b[3] - b[1]) * 0.32),
                                            FT, FT, origin=(0, 0)), "fine"))
-        if r.type == "kitchen":
+        if r.type == "kitchen" and not any(k == "range" for k, _ in mine):
             out += _kitchen_appliances(r, net, [p for k, p in mine if k == "counter"])
     return out
 

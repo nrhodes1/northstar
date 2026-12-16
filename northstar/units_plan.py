@@ -57,6 +57,7 @@ class Plan:
     fixtures: list = field(default_factory=list)  # [(kind, Polygon)]
     furniture: list = field(default_factory=list)
     units: dict = field(default_factory=dict)     # id -> dict(type, bedrooms, rooms)
+    report: dict = field(default_factory=dict)    # fit results (northstar.fit)
 
 
 def _pt(p):
@@ -87,7 +88,7 @@ def build(ctx, st) -> Plan | None:
     units = {}
     for u in data.get("units", []):
         units[u["id"]] = {"type": u.get("type", ""), "bedrooms": int(u.get("bedrooms", 0)),
-                          "duplex": u.get("duplex"), "rooms": []}
+                          "duplex": u.get("duplex"), "accessible": u.get("accessible"), "rooms": []}
         for r in u.get("rooms", []):
             p = _room_poly(r).intersection(interior)
             p = max(G.as_polys(p), key=lambda g: g.area) if not p.is_empty else p
@@ -171,7 +172,8 @@ def build(ctx, st) -> Plan | None:
             if not segs:
                 continue
             seg = max(segs, key=lambda g: g.length)
-            w = L(dspec.get("w", 2.833 if r.type not in ("closet", "coat", "linen", "laundry") else 0))
+            exempt = r.type in ("closet", "coat", "linen", "laundry", "storage")
+            w = L(dspec.get("w", 2.833 if not exempt else 0))
             if not w:
                 w = min(L(4.0), seg.length - 0.15) if r.type in ("closet", "laundry") else L(2.0)
             at = dspec.get("at", 0.5)
@@ -181,18 +183,200 @@ def build(ctx, st) -> Plan | None:
             p1 = np.array(seg.coords[-1])
             d = G.unit(p1 - p0)
             plan.doors.append({"room": r.id, "to": other.id, "r": r, "o": other, "c": c, "d": d, "w": w,
-                               "swing_into": dspec.get("swing", r.id),
+                               "swing_into": dspec.get("swing", r.id), "seg": (p0, p1), "at": at,
+                               "t": T[_wall_kind(r, other)], "exempt": exempt,
                                "kind": "bifold" if r.type in ("closet", "laundry") and w > L(3) else "swing"})
-    # cut doors from walls
-    if plan.doors:
-        cutpolys = unary_union([Polygon(_door_rect(dr)) for dr in plan.doors])
-        plan.walls = [(k, poly.difference(cutpolys), seg, ab) for k, poly, seg, ab in plan.walls]
+        ent = r.spec.get("entry")
+        if ent:
+            # unit entrance in the exterior wall: on the room edge nearest `at`
+            at_pt = Point(*_pt(ent["at"])) if isinstance(ent, dict) and "at" in ent else r.poly.centroid
+            bnd = r.poly.boundary.intersection(ext.buffer(0.03))
+            segs = [g for g in getattr(bnd, "geoms", [bnd]) if g.geom_type == "LineString" and g.length > 0.6]
+            if segs:
+                seg = min(segs, key=lambda g: g.distance(at_pt))
+                p0, p1 = np.array(seg.coords[0]), np.array(seg.coords[-1])
+                w = L(ent.get("w", 3.0)) if isinstance(ent, dict) else L(3.0)
+                at = seg.project(at_pt) / seg.length
+                s = max(w / 2 + 0.1, min(seg.length - w / 2 - 0.1, at * seg.length))
+                plan.doors.append({"room": r.id, "to": None, "r": r, "o": None, "w": w, "at": at,
+                                   "c": np.array(seg.interpolate(s).coords[0]), "d": G.unit(p1 - p0),
+                                   "seg": (p0, p1), "t": 0.0, "exempt": False, "kind": "swing",
+                                   "swing_into": r.id, "entry": True})
     # ---------------------------------------------------------- net areas
     wall_union = unary_union([w[1] for w in plan.walls]) if plan.walls else Polygon()
     for r in rooms:
         r.net = r.poly.difference(wall_union)
+    # ---------------------------------------------------------- fitted fixtures + door swings (D-038)
+    from . import fit as F
+    plan.report = _fit(ctx, plan, F.rules(ctx.spec), T)
     _fixtures(plan, T)
+    # cut doors from walls
+    if plan.doors:
+        cutpolys = unary_union([Polygon(_door_rect(dr)) for dr in plan.doors if dr.get("o") is not None])
+        plan.walls = [(k, poly.difference(cutpolys), seg, ab) for k, poly, seg, ab in plan.walls]
     return plan
+
+
+def _wall_kind(a, b):
+    if a.unit != b.unit or a.unit is None:
+        return "demising"
+    if a.type in PLUMBED or b.type in PLUMBED or (a.type in WET_TYPES and b.type in WET_TYPES):
+        return "wet"
+    return "partition"
+
+
+def _ext_blocks(ctx, st):
+    """Door / slider spans in the exterior wall (counters can't run across them)."""
+    key = ("ext_blocks", st)
+    if key not in ctx._cache:
+        from .builders.envelope import opening_list
+        out = []
+        for o in opening_list(ctx):
+            if o["storey"] != st or o["ty"].get("kind", "window") not in ("door", "slider"):
+                continue
+            d = G.unit(o["b"] - o["a"])
+            out.append((o["a"] + d * o["u"], o["w"] / 2 + 0.1))
+        ctx._cache[key] = out
+    return ctx._cache[key]
+
+
+def _fit(ctx, plan, R, T):
+    """Kitchens, then baths jointly with their doors, then every other door."""
+    from . import fit as F
+    rep = {"kitchens": {}, "baths": {}, "doors": []}
+    acc = {uid for uid, u in plan.units.items() if str(u.get("accessible", "")).upper() == "2A"}
+    by_unit = {}
+    for r in plan.rooms:
+        by_unit.setdefault(r.unit, []).append(r)
+
+    def net_of(r):
+        g = r.net if r.net is not None and not r.net.is_empty else r.poly
+        return max(G.as_polys(g), key=lambda p: p.area)
+
+    def open_union(r, exclude=None):
+        if r.unit is None or r.type not in OPEN_TYPES:
+            return net_of(r)
+        ps = [net_of(x) for x in by_unit[r.unit] if x.type in OPEN_TYPES and x is not exclude]
+        return unary_union([p.buffer(0.06, join_style=2) for p in ps]).buffer(-0.06, join_style=2) if ps else None
+
+    fixtures_in = {}
+
+    def clear_of(r):
+        base = open_union(r) if r.type in OPEN_TYPES and r.unit is not None else net_of(r)
+        rooms_ = [x for x in by_unit.get(r.unit, [r])] if r.type in OPEN_TYPES else [r]
+        fx = [g for x in rooms_ for g in fixtures_in.get(id(x), [])]
+        return base.difference(unary_union(fx)) if fx else base
+
+    ext_blocks = _ext_blocks(ctx, plan.storey)
+    # ---- kitchens
+    for r in plan.rooms:
+        if r.type != "kitchen":
+            continue
+        nbr = plan.units.get(r.unit, {}).get("bedrooms", 2)
+        blocks = list(ext_blocks)
+        for d in plan.doors:
+            if d["r"] is r or d["o"] is r:
+                blocks.append((d["c"], d["w"] / 2 + 0.12))
+        res = F.fit_kitchen(net_of(r), open_union(r), open_union(r, exclude=r) if r.unit else None,
+                            blocks, nbr, R, accessible=r.unit in acc)
+        rep["kitchens"][(r.unit, r.id)] = res
+        for k, g in res["items"]:
+            plan.fixtures.append((k, g))
+            if k in ("counter", "fridge"):
+                fixtures_in.setdefault(id(r), []).append(g)
+    # ---- baths (fixtures + their doors, jointly)
+    for r in plan.rooms:
+        if r.type not in ("bath", "half_bath"):
+            continue
+        net = net_of(r)
+        B = net.bounds
+        ds = [d for d in plan.doors if d["r"] is r or d["o"] is r]
+        specs, testers = [], []
+        for d in ds:
+            other = d["o"] if d["r"] is r else d["r"]
+            specs.append((d, d["seg"], d["w"], d["t"], d["at"], True))
+            testers.append(F.poly_tester(clear_of(other)))
+        got, dres = F.fit_bath(B, r.type, specs, testers, R, accessible=r.unit in acc, net=net)
+        ok_fx = got is not None
+        if got is not None:
+            fx, cl = got
+            for kind, rect, side in fx:
+                plan.fixtures.append((kind, sbox(*rect)))
+                fixtures_in.setdefault(id(r), []).append(sbox(*rect))
+        for d, (cfg, ok, why) in zip(ds, dres):
+            _apply(d, cfg, r if cfg is not None and cfg.get("into_bath") else (d["o"] if d["r"] is r else d["r"]))
+            d["ok"], d["why"], d["fitted"] = ok, why, True
+        rep["baths"][(r.unit, r.id)] = dict(ok=ok_fx and all(x[1] for x in dres), fixtures=ok_fx,
+                                            doors=[x[1] for x in dres], why="; ".join(x[2] for x in dres if x[2]))
+    # ---- remaining doors
+    for d in plan.doors:
+        if d.get("fitted"):
+            continue
+        if d["exempt"] or d["kind"] == "bifold":
+            d["ok"], d["why"] = True, "exempt"
+            continue
+        r, o = d["r"], d["o"]
+        t_r = F.poly_tester(clear_of(r))
+        t_o = (lambda rect: True) if o is None else F.poly_tester(clear_of(o))
+        if o is None:
+            # entrance: swings in; the gallery side is open
+            seg = d["seg"]
+            # the room edge can sit on the exterior face: offset the swing
+            # and clearances to the net (interior) face via the wall depth t
+            mid = (np.asarray(seg[0]) + np.asarray(seg[1])) / 2
+            gap = Point(*mid).distance(r.net.boundary) if r.net is not None and not r.net.is_empty else 0.0
+            cfgs = F.door_configs(seg, d["w"], 2 * min(gap, 1.0) + 0.1, R, d["at"], margin=0.1, limit=30)
+        else:
+            cfgs = F.door_configs(d["seg"], d["w"], d["t"], R, d["at"], limit=40)
+        auth_into = r if d["swing_into"] == r.id else o
+        clear_r = clear_of(r)
+        clear_o = clear_of(o) if o is not None else None
+        P_r = F.prepared.prep(clear_r.buffer(0.03, join_style=2))
+        P_o = F.prepared.prep(clear_o.buffer(0.03, join_style=2)) if clear_o is not None else None
+
+        def side_room(cfg):
+            p = Point(*(cfg["c"] + cfg["n"] * (cfg["t"] / 2 + 0.12)))
+            return r if r.poly.buffer(0.01).contains(p) else o
+
+        cfgs.sort(key=lambda c: (round(c["dist"] / 0.3), side_room(c) is not auth_into, c["dist"]))
+        found, why0 = None, None
+        for cfg in cfgs:
+            if cfg["kind"] != "swing":
+                continue
+            into = side_room(cfg)
+            if into is None and o is None:
+                continue
+            Pi = P_r if into is r else P_o
+            ts, tt = (t_r, t_o) if into is r else (t_o, t_r)
+
+            def arc_ok(Hf, u, n, w, Pi=Pi):
+                return Pi is not None and Pi.contains(F.sector(Hf, u, n, w))
+            ok, why = F.door_ok(cfg, ts, tt, R, arc_tester=arc_ok)
+            if why0 is None:
+                why0 = why
+            if ok:
+                found = (cfg, into)
+                break
+        if found:
+            _apply(d, found[0], found[1])
+            d["ok"], d["why"] = True, ""
+        else:
+            d["ok"], d["why"] = False, why0 or "no position"
+            d["into"] = auth_into
+    for d in plan.doors:
+        rep["doors"].append(dict(room=d["room"], to=d["to"], unit=d["r"].unit, ok=d.get("ok", True),
+                                 why=d.get("why", ""), kind=d["kind"], exempt=d.get("exempt", False),
+                                 entry=d.get("entry", False)))
+    return rep
+
+
+def _apply(d, cfg, into):
+    if cfg is None:
+        d["into"] = into
+        return
+    d["c"], d["d"] = np.asarray(cfg["c"]), np.asarray(cfg["u"])
+    d["kind"] = cfg["kind"] if cfg["kind"] == "pocket" else d["kind"]
+    d["into"] = into
 
 
 def stair_runs(plan):
@@ -251,24 +435,8 @@ def _fixtures(plan: Plan, T):
         net = r.net if r.net is not None and not r.net.is_empty else r.poly
         net = max(G.as_polys(net), key=lambda g: g.area) if not net.is_empty else net
         sp = r.spec
-        if r.type in ("bath", "half_bath"):
-            tw = sp.get("tub", "W")
-            at = sp.get("tub_at", "start")
-            if r.type == "bath":
-                tub = _rect_in(net, tw, L(2.5), L(5.0), at=at)
-                plan.fixtures.append(("tub", tub.intersection(net)))
-            ww = sp.get("wc_wall", {"W": "S", "E": "S", "N": "E", "S": "E"}[tw])
-            rest = net.difference(plan.fixtures[-1][1]) if r.type == "bath" else net
-            wc = _rect_in(rest, ww, L(2.3), L(1.7), offset=L(0.3), at="end")
-            lav = _rect_in(rest, ww, L(1.75), L(2.5), offset=L(0.2), at="start")
-            plan.fixtures.append(("wc", wc.intersection(net)))
-            plan.fixtures.append(("lav", lav.intersection(net)))
-        elif r.type == "kitchen":
-            for side in sp.get("counter", ["N"]):
-                plan.fixtures.append(("counter", _rect_in(net, side, L(2.0)).intersection(net)))
-            f = sp.get("fridge")
-            if f:
-                plan.fixtures.append(("fridge", _rect_in(net, f[0], L(2.6), L(3.0), at=f[1] if len(f) > 1 else "end")))
+        if r.type in ("bath", "half_bath", "kitchen"):
+            continue        # fitted in _fit (northstar.fit)
         elif r.type == "stair" and sp.get("up"):
             # treads: `up` = direction of travel going up (N/S/E/W), 10" goings
             d = sp["up"]
@@ -465,7 +633,7 @@ def moh_checks(plans: dict, spec) -> list:
                 out.append(dict(unit=base, room=f"{st} {r.id}", item="Living/dining combined >200 SF, 12' clear",
                                 ok=ok, detail=f"{ftin(W)} x {ftin(H)}, {room_sf(r):.0f} SF"))
             if r.type in ("bedroom", "bedroom_primary", "bath", "half_bath"):
-                doors = [d for d in plan.doors if d["r"] is r]
+                doors = [d for d in plan.doors if d["r"] is r and d["o"] is not None]
                 okd = bool(doors) and all(d["o"].type in CIRCULATION | {"stair"} for d in doors)
                 out.append(dict(unit=base, room=f"{st} {r.id}", item="Entered from circulation", ok=okd,
                                 detail=", ".join(d["o"].type for d in doors) or "no door"))

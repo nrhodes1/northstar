@@ -24,6 +24,8 @@ python -m northstar.build                       # building -> out/*.3dm, *.glb, 
 python -m northstar.site.build                  # terrain + context -> out/site.glb, out/site.3dm
 python -m northstar.drawings                    # annotated review plans -> out/drawings/
 python -m northstar.presentation L2             # presentation plans (style: spec/presentation.yaml)
+python -m northstar.options --jobs 3            # plan option study -> out/options/ (schemes: spec/options.yaml)
+python -m northstar.options.page                # side-by-side comparison page -> out/options/page/
 blender -b -P blender/build_scene.py -- --out out --view all --samples 128   # renders
 python -m pytest -q
 ```

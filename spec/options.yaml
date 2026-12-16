@@ -1,0 +1,69 @@
+# ---------------------------------------------------------------------------
+# FLOOR-PLAN OPTION STUDY (D-039) — read by `python -m northstar.options`.
+# Not part of the building model: the study writes its own unit plans into
+# out/options/ and never touches spec/units/. Rules for fixtures, kitchens
+# and doors come from spec/accessibility.yaml (D-038).
+# ---------------------------------------------------------------------------
+courtyard:
+  jog_x: 57.5            # the porch-face push stops at grid 6 (SE stair keeps its 6' landing)
+  offsets: [0, 1.5, 3]   # ft into the courtyard (client: up to ~3')
+bands:                   # ft, drawing frame (y north)
+  y_north: 2.0           # rooms overshoot the north wall, clipped to the interior
+  y_c: -24.874           # inside face of the porch (C) wall at dy = 0
+  L1: {bed: -16.0, hall: -20.0}
+  L2: {bed: -15.0, hall: -19.0}
+  L3: {bed: -15.0, hall: -19.0}
+  L4: {bed: -15.0, hall: -19.0}
+  notch_x: {L2: 1.5, L3: 1.25}      # west balcony notch (slider wall)
+closet_depth: 2.4        # 2'-0" clear + the walls
+door_zone: 5.25          # bedroom wall left for the door + 18" latch clearance
+
+# ---------------------------------------------------------------------------
+# Floor schemes: unit slots per level. t = template (northstar/options/
+# templates.py), args = positional (x0, x1, bedrooms for bar_flat), kw = fixed
+# parameters; everything else is searched (templates.VARIANTS).
+# acc: 2A marks the fully accessible (521 CMR Group 2A) unit — on L1.
+# ---------------------------------------------------------------------------
+schemes:
+  L1:
+    A: {name: "2BR centre + 2BR east", slots: [
+        {t: east_flat, id: "101", at: [L1]},
+        {t: bar_flat, id: "102", at: [L1], args: [23, 69, 2], kw: {acc: 2A}}]}
+    B: {name: "two 1BR centre + 2BR east", slots: [
+        {t: east_flat, id: "101", at: [L1], kw: {acc: 2A}},
+        {t: bar_flat, id: "102", at: [L1], args: [23, 46, 1]},
+        {t: bar_flat, id: "103", at: [L1], args: [46, 69, 1]}]}
+  L2:
+    A: {name: "2BR / 2BR / 2BR", slots: [
+        {t: west_flat, id: "203", at: [L2]},
+        {t: bar_flat, id: "202", at: [L2], args: [23, 69, 2]},
+        {t: east_flat, id: "201", at: [L2]}]}
+    B: {name: "2BR / 1BR / 1BR / 2BR", slots: [
+        {t: west_flat, id: "203", at: [L2]},
+        {t: bar_flat, id: "202", at: [L2], args: [23, 46, 1]},
+        {t: bar_flat, id: "204", at: [L2], args: [46, 69, 1]},
+        {t: east_flat, id: "201", at: [L2]}]}
+  L3:
+    A: {name: "flats + 4BR / 2BR / 2BR duplexes", slots: [
+        {t: bar_flat, id: "304", at: [L3], args: [-5, 34.5, 2], kw: {s_lo: 12.5, bed_w: [15.5, 11.0], live: E}},
+        {t: dnw, id: "305", at: [L3, L4], kw: {nbr: 4}},
+        {t: dc, id: "303", at: [L3, L4]},
+        {t: e_bar, id: "302", at: [L3]},
+        {t: dse, id: "301", at: [L3, L4]}]}
+    B: {name: "flats + 3BR / 2BR / 2BR duplexes", slots: [
+        {t: bar_flat, id: "304", at: [L3], args: [-5, 34.5, 2], kw: {s_lo: 12.5, bed_w: [15.5, 11.0], live: E}},
+        {t: dnw, id: "305", at: [L3, L4], kw: {nbr: 3}},
+        {t: dc, id: "303", at: [L3, L4]},
+        {t: e_bar, id: "302", at: [L3]},
+        {t: dse, id: "301", at: [L3, L4]}]}
+    C: {name: "4BR / 2BR / 3BR duplexes (SE duplex takes the east bar)", slots: [
+        {t: bar_flat, id: "304", at: [L3], args: [-5, 34.5, 2], kw: {s_lo: 12.5, bed_w: [15.5, 11.0], live: E}},
+        {t: dnw, id: "305", at: [L3, L4], kw: {nbr: 4}},
+        {t: dc, id: "303", at: [L3, L4]},
+        {t: dse_big, id: "301", at: [L3, L4]}]}
+    D: {name: "3BR / 2BR / 3BR duplexes (SE duplex takes the east bar)", slots: [
+        {t: bar_flat, id: "304", at: [L3], args: [-5, 34.5, 2], kw: {s_lo: 12.5, bed_w: [15.5, 11.0], live: E}},
+        {t: dnw, id: "305", at: [L3, L4], kw: {nbr: 3}},
+        {t: dc, id: "303", at: [L3, L4]},
+        {t: dse_big, id: "301", at: [L3, L4]}]}
+show: 30                 # options in the comparison (best-scoring of all combinations)

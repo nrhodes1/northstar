@@ -1,0 +1,169 @@
+<meta charset="utf-8">
+<title>North Star plan options</title>
+<meta name="claude:search" content="A side-by-side comparison of 30 generated floor-plan options for a four-storey housing building. Each row is one option with its four level plans (furniture, doors, fixtures, kitchens drawn) and a short analysis of unit mix, kitchen counter length, bath and door clearances and Boston MOH dimension checks. Works like an architect's option matrix or test-fit study sheet; rows can be filtered and plans opened large.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400;62..125,600;112,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#9a9a9a);--rule:light-dark(#111,#eee);--line:light-dark(#ddd,#2a2a2a);--red:#e4002b;--ok:light-dark(#111,#eee);--paper:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1500px;margin:0 auto}
+header.band{border-top:10px solid var(--rule)}
+h1{font:800 clamp(34px,5vw,56px)/1.02 Archivo,sans-serif;font-stretch:112%;margin:0 0 14px;letter-spacing:-.01em}
+h2{font:800 22px/1.15 Archivo,sans-serif;font-stretch:112%;margin:0 0 12px}
+.lede{font-size:18px;max-width:62ch;margin:0}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:28px;border-top:2px solid var(--rule)}
+.fig{padding:12px 16px 4px 0}
+.fig b{display:block;font:800 clamp(34px,4vw,48px)/1 Archivo,sans-serif;font-stretch:112%}
+.fig span{color:var(--mute);font-size:14px}
+.fig.r b{color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 48px}
+.cols ul{margin:0;padding-left:1.1em}.cols li{margin-bottom:8px}
+.key{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:0}
+.key dt{font-weight:600}.key dd{margin:0;color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;border-top:2px solid var(--rule);padding-top:14px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.seg span{font-size:14px;color:var(--mute);margin-right:4px}
+.seg button{font:600 15px Archivo,sans-serif;min-height:40px;min-width:44px;padding:0 12px;border:1.5px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.count{font-size:14px;color:var(--mute);margin-left:auto}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:1180px}
+th{font:600 13px Archivo,sans-serif;text-align:left;color:var(--mute);padding:8px 8px 6px;border-bottom:2px solid var(--rule)}
+td{vertical-align:top;padding:12px 8px;border-bottom:1px solid var(--line)}
+td.id{width:92px}
+.rank{font:800 40px/1 Archivo,sans-serif;font-stretch:112%;display:block}
+.oid{font-size:13px;color:var(--mute)}
+.dy{display:inline-block;margin-top:8px;font:600 13px Archivo,sans-serif;padding:2px 6px;border:1.5px solid var(--rule)}
+td.pl{width:19%}
+td.pl button{display:block;padding:0;border:1px solid var(--line);background:var(--paper);cursor:zoom-in;width:100%}
+td.pl img{display:block;width:100%;height:auto}
+td.an{font-size:14px;line-height:1.45;width:27%}
+.mix{font-weight:600;font-size:15px;margin-bottom:6px}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;margin:8px 0}
+.bars i{display:block;height:8px;background:var(--line);position:relative}
+.bars i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--ink)}
+.bars em{font-style:normal;font-variant-numeric:tabular-nums}
+.bad{color:var(--red);font-weight:600}
+details{margin-top:6px}summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+.ut{width:100%;min-width:0;font-size:13px;margin-top:4px}
+.ut td{padding:4px 4px 4px 0;border-bottom:1px solid var(--line)}
+.ut td:first-child{font-weight:600;white-space:nowrap}
+.ok{color:var(--mute)}
+dialog{border:0;padding:0;max-width:min(1500px,96vw);width:96vw;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.dh{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:2px solid var(--rule);flex-wrap:wrap}
+.dh b{font:800 20px Archivo,sans-serif;font-stretch:112%;margin-right:auto}
+.dh button{font:600 15px Archivo,sans-serif;min-height:44px;min-width:44px;padding:0 14px;border:1.5px solid var(--rule);background:none;color:var(--ink);cursor:pointer}
+.dh button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dimg{background:#fff;overflow:auto;max-height:82vh}.dimg img{display:block;width:100%;min-width:900px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:760px){table{font-size:13px;min-width:0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;grid-template-columns:1fr 1fr}.stack>tbody>tr>td{display:block;border:0;padding:4px;width:auto}.stack td.id,.stack td.an{grid-column:1/-1}.stack td.id{display:flex;gap:12px;align-items:baseline}.stack td.pl::before{content:attr(data-l);font-size:12px;color:var(--mute)}.stack>tbody>tr{border-bottom:2px solid var(--rule)}}
+</style>
+
+<header class="band"><div class="wrap">
+<h1>Bigger courtyard push, fewer cramped units</h1>
+<p class="lede">The options generator tested <span id="nTot">48</span> plan sets: 3 courtyard offsets × 2 L1 × 2 L2 × 4 L3/L4 schemes. Each unit picked its best of 2–18 layout variants. Kitchens, bath fixtures and door swings are fitted and checked by rule, not drawn by hand. These are the 30 best. Pushing the porch walls out 3 ft scores best in every scheme. No option passes every check yet, and the failures shared by every option are listed below the figures.</p>
+<div class="figs" id="figs"></div>
+</div></header>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div>
+<h2>Issues every option shares</h2>
+<ul>
+<li><b>SE wing flats (101, 201):</b> the wing is about 23' × 13'. Living/dining with a kitchen in it reaches 170–195 SF, under the MOH 200 SF. On L1 the wing is shallower, so 101's kitchen has 5 LF of counter against 10 needed. Fixing this needs the wing's courtyard face to move, which is outside the ±3' you allowed on the porch walls.</li>
+<li><b>Centre duplex 303:</b> it now uses a U-stair against the porch wall, and both baths pass. At 1,014–1,066 SF it is 264–316 SF over the 2BR target. It could take a third bedroom, but L4 bar_center is only 20'-10" wide.</li>
+<li><b>NW duplex 305:</b> the wing living room is 13'-7" × 9'-10", short of 12' × 12'. The 4BR version's fourth bedroom is only 8' deep under the sloped wall.</li>
+<li><b>Entry doors on the slanted wing faces</b> (101/201/203/305/301) and a few bedroom doors at hall ends fail the pull-side 18" latch clearance. The fix is moving the door 6–12" or reversing its hinge, which the generator doesn't try yet.</li>
+<li><b>1BR pairs (L1/L2 scheme B):</b> a 23' bay can't hold both a 12' × 10' primary bedroom and a 200 SF living room. The bedroom clears 9'-10" (2" short) and living/dining reaches 172–175 SF. Their kitchens only reach the 8 LF minimum with a 1'-6" or 3' courtyard push.</li>
+</ul>
+</div>
+<div>
+<h2>How to read a row</h2>
+<dl class="key">
+<dt>dy</dt><dd>How far the porch-side wall moves into the courtyard (0, 1'-6" or 3'-0"). The deck moves with it and the stairs stay put.</dd>
+<dt>L1 A / B</dt><dd id="kL1"></dd>
+<dt>L2 A / B</dt><dd id="kL2"></dd>
+<dt>L3 A–D</dt><dd id="kL3"></dd>
+<dt>Kitchens</dt><dd>Continuous counter excluding range and fridge: 2BR 10', 3BR 12', 4BR 14'. Also 24" landings and 40" aisles.</dd>
+<dt>Baths</dt><dd>No overlapping fixtures, WC centreline 18"/15", 30×48 clear floors outside the door swing. The 2A unit also needs a 60" turning circle.</dd>
+<dt>Doors</dt><dd>ADA 404.2.4 push/pull maneuvering clearance, 32" clear. A red swing in a plan is a failing door; red fixtures are a failing kitchen or bath.</dd>
+<dt>Wet stack</dt><dd>WCs and tubs more than 2' out of line with the unit below.</dd>
+</dl>
+</div>
+</div></section>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+<div class="ctl">
+<div class="seg" id="fDy"><span>Courtyard</span></div>
+<div class="seg" id="fL3"><span>L3/L4</span></div>
+<div class="seg" id="fSort"><span>Sort</span></div>
+<div class="count" id="count"></div>
+</div>
+<div class="tw"><table class="stack" id="tbl">
+<thead><tr><th>Option</th><th>L1</th><th>L2</th><th>L3</th><th>L4</th><th>Analysis</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</div></main>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Generated by <code>python -m northstar.options</code>, then <code>python -m northstar.options.page</code>. Rules live in spec/accessibility.yaml and the schemes in spec/options.yaml (D-038, D-039). Plans are simplified test-fits: walls are solid poché with no layers, and the furniture is generic.</div></footer>
+
+<dialog id="dlg"><div class="dh"><b id="dt"></b><span id="dlv"></span><button id="dprev" aria-label="Previous option">←</button><button id="dnext" aria-label="Next option">→</button><button id="dx">Close</button></div><div class="dimg"><img id="di" alt=""></div></dialog>
+
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L=['L1','L2','L3','L4'];
+const ft=v=>v===0?"0'":v===1.5?"1'-6\"":"3'-0\"";
+const $=id=>document.getElementById(id);
+$('nTot').textContent=D.total;
+for(const l of ['L1','L2','L3'])$('k'+l).textContent=Object.entries(D.names[l]).map(([k,v])=>k+': '+v).join('; ');
+const best=D.rows[0];
+const dyBest=D.rows.slice(0,10).filter(r=>r.dy===3).length;
+const figs=[[D.total,'plan sets generated'],[D.shown,'shown here'],[Math.min(...D.rows.map(r=>r.sum.n))+'–'+Math.max(...D.rows.map(r=>r.sum.n)),'units per option'],[dyBest+' of 10','top-10 rows with the 3\' push'],[best.sum.clean+' / '+best.sum.n,'units fully passing in #1',1]];
+$('figs').innerHTML=figs.map(f=>`<div class="fig${f[2]?' r':''}"><b>${esc(f[0])}</b><span>${esc(f[1])}</span></div>`).join('');
+let st={dy:'all',l3:'all',sort:'rank'};
+const mk=(id,key,opts)=>{const el=$(id);el.insertAdjacentHTML('beforeend',opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${st[key]===v}">${t}</button>`).join(''));
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;for(const x of el.querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);draw()})};
+mk('fDy','dy',[['all','All'],['0',"0'"],['1.5',"1'-6\""],['3',"3'-0\""]]);
+mk('fL3','l3',[['all','All'],['A','A'],['B','B'],['C','C'],['D','D']]);
+mk('fSort','sort',[['rank','Score'],['units','Units'],['clean','Passing']]);
+const bar=(lab,a,n)=>`<span>${lab}</span><i style="--w:${n?100*a/n:0}%"></i><em class="${a<n?'bad':''}">${a}/${n}</em>`;
+let view=[];
+function row(r){
+ const s=r.sum;
+ const issues=r.units.filter(u=>!u.ok);
+ const ut=r.units.map(u=>`<tr><td>${esc(u.id)}</td><td>${esc(u.t)}${u.acc?' · '+esc(u.acc):''} · ${u.sf.toLocaleString()} SF · ${esc(u.kit)}</td></tr><tr><td></td><td class="${u.ok?'ok':'bad'}">${u.ok?'passes':esc(u.issues.join('; '))}</td></tr>`).join('');
+ return `<tr><td class="id"><span class="rank">${r.rank}</span><span class="oid">${esc(r.id)} · ${esc(r.schemes.join(''))}</span><span class="dy">dy ${ft(r.dy)}</span></td>`+
+ L.map(l=>`<td class="pl" data-l="${l}"><button data-o="${esc(r.id)}" data-lv="${l}" aria-label="Open ${l} plan of option ${r.rank}"><img src="${esc(r.img[l])}" alt="${l} plan, option ${r.rank}" loading="lazy" width="900" height="450"></button></td>`).join('')+
+ `<td class="an"><div class="mix">${s.n} units · ${esc(s.mix)}</div><div>${s.sf.toLocaleString()} SF net · L1 ${esc(D.names.L1[r.schemes[0]])}; L2 ${esc(D.names.L2[r.schemes[1]])}; L3 ${esc(D.names.L3[r.schemes[2]])}</div>`+
+ `<div class="bars">${bar('Kitchens',s.kit,s.n)}${bar('Baths',s.bath,s.n)}${bar('Units clean',s.clean,s.n)}</div>`+
+ `<div><span class="${s.doors?'bad':''}">${s.doors} door clearance fail${s.doors===1?'':'s'}</span> · <span class="${s.moh?'bad':''}">${s.moh} MOH deviation${s.moh===1?'':'s'}</span> · ${s.wet} wet-stack offset${s.wet===1?'':'s'}</div>`+
+ `<details><summary>Units (${issues.length} with issues)</summary><table class="ut"><tbody>${ut}</tbody></table></details></td></tr>`;
+}
+function draw(){
+ view=D.rows.filter(r=>(st.dy==='all'||String(r.dy)===st.dy)&&(st.l3==='all'||r.schemes[2]===st.l3));
+ if(st.sort==='units')view.sort((a,b)=>b.sum.n-a.sum.n||a.rank-b.rank);
+ else if(st.sort==='clean')view.sort((a,b)=>b.sum.clean/b.sum.n-a.sum.clean/a.sum.n||a.rank-b.rank);
+ else view.sort((a,b)=>a.rank-b.rank);
+ $('rows').innerHTML=view.map(row).join('')||'<tr><td colspan="6">No option matches these filters.</td></tr>';
+ $('count').textContent=view.length+' of '+D.shown+' options';
+}
+draw();
+const dlg=$('dlg');let cur={i:0,lv:'L1'};
+$('dlv').innerHTML=L.map(l=>`<button data-lv="${l}">${l}</button>`).join(' ');
+function show(){const r=view[cur.i];if(!r)return;$('di').src=r.img[cur.lv];$('di').alt=cur.lv+' plan, option '+r.rank;$('dt').textContent='#'+r.rank+' · '+r.id+' · dy '+ft(r.dy)+' · '+r.sum.n+' units';
+ for(const b of $('dlv').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.lv===cur.lv)}
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;cur={i:view.findIndex(r=>r.id===b.dataset.o),lv:b.dataset.lv};show();dlg.showModal()});
+$('dlv').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur.lv=b.dataset.lv;show()}});
+const step=d=>{cur.i=(cur.i+d+view.length)%view.length;show()};
+$('dprev').onclick=()=>step(-1);$('dnext').onclick=()=>step(1);$('dx').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);else if(e.key==='ArrowLeft')step(-1);else{const k=L.indexOf('L'+e.key);if(k>=0){cur.lv=L[k];show()}}});
+}
+</script>

@@ -289,12 +289,16 @@ def draw_room_details(ax, ctx, plan):
     for d in plan.doors:
         c, u, w = np.asarray(d["c"]), np.asarray(d["d"]), d["w"]
         n = np.array([-u[1], u[0]])
-        if not d["r"].poly.contains(Point(*(c + n * 0.25))):
+        into = d.get("into") or d["r"]
+        if not into.poly.contains(Point(*(c + n * 0.25))):
             n = -n
         if d.get("kind") == "bifold":
             for k in (-1, 1):
                 a = c + u * k * w / 2
                 _line(ax, np.array([a, c + u * k * w / 4 + n * w / 5, c]), color="#333", lw=0.4)
+            continue
+        if d.get("kind") == "pocket":
+            _line(ax, np.array([c - u * w * 1.05, c - u * w * 0.05]), color="#333", lw=0.6)
             continue
         hinge = c - u * w / 2
         th = np.linspace(0, math.pi / 2, 16)
